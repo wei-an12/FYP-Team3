@@ -1,32 +1,7 @@
-import { useEffect, useState } from 'react'
-
-import { supabase } from './lib/supabaseClient'
-
-function App() {
-  const [instruments, setInstruments] = useState([])
-
-  useEffect(() => {
-    getInstruments()
-  }, [])
-
-  async function getInstruments() {
-    const { data, error } = await supabase.from('instruments').select()
-
-    if (error) {
-      console.error(error)
-      return
-    }
-
-    setInstruments(data)
-  }
-
-  return (
-    <ul>
-      {instruments.map((instrument) => (
-        <li key={instrument.id}>{instrument.name}</li>
-      ))}
-    </ul>
-  )
+function Greeting({ name }) {
+  return <h1>Hello, {name}</h1>;
 }
 
-export default App
+export default function App() {
+  return <Greeting name="world" />
+}
