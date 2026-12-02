@@ -1,7 +1,13 @@
-function Greeting({ name }) {
-  return <h1>Hello, {name}</h1>;
-}
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import Landing from './pages/Landing';
 
 export default function App() {
-  return <Greeting name="world" />
+  return (
+    <BrowserRouter>
+      {/* Public routes */}
+      <Routes>
+        <Route path="/" element={<Landing />} />
+      </Routes>
+    </BrowserRouter>
+  );
 }
