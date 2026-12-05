@@ -59,6 +59,9 @@
   --color-surface-container-high: #E4EAE3;
   --color-surface-container-highest: #DFE4DD;
 
+  /* Extra Colors */
+  --color-gold: #9e8248;
+
   /* Typography */
   --font-main: 'Roboto', sans-serif;
 }
