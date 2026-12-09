@@ -133,7 +133,7 @@ export default function PatientLogin() {
     }
 
     setOtpDialogOpen(false);
-    navigate('/dashboard');
+    navigate('/patient/dashboard');
   };
 
   const handleOtpChange = (nextDigits) => {
