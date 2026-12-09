@@ -12,7 +12,7 @@ const CLINIC_ADDRESS = '123 Wellness Way, #02-14 Harmony Medical Hub';
 const DAILY_BOOKING_LIMIT = 1;
 
 const SERVICES = [
-  'nub & Body Consultation',
+  'noobb & Body Consultation',
   'Acupuncture Therapy',
   'Fire & Vacuum Cupping',
   'Customized Herbal Prescriptions',
