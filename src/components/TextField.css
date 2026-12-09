@@ -1,0 +1,160 @@
+.text-field {
+  --text-field-bg: var(--color-surface-container-lowest);
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.text-field__box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 56px;
+  border: 1px solid var(--color-outline);
+  border-radius: 6px;
+  background-color: var(--text-field-bg);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* Hover, Focus & Error Border States */
+.text-field:not(.is-disabled):not(.is-focused):not(.is-error) .text-field__box:hover {
+  border-color: var(--color-on-surface);
+}
+
+.text-field.is-focused .text-field__box {
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+.text-field.is-error .text-field__box {
+  border-color: var(--color-error);
+}
+
+.text-field.is-error.is-focused .text-field__box {
+  border-color: var(--color-error);
+  box-shadow: inset 0 0 0 1px var(--color-error);
+}
+
+.text-field.is-disabled {
+  opacity: 0.38;
+}
+
+.text-field.is-disabled .text-field__input {
+  cursor: not-allowed;
+}
+
+/* Input Element */
+.text-field__input {
+  width: 100%;
+  height: 100%;
+  padding: 16px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--color-on-surface);
+  caret-color: var(--color-primary);
+}
+
+.text-field.has-leading .text-field__input {
+  padding-left: 52px;
+}
+
+.text-field.has-trailing .text-field__input {
+  padding-right: 48px;
+}
+
+.text-field.is-error .text-field__input {
+  caret-color: var(--color-error);
+}
+
+/* Floating Label */
+.text-field__label {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-on-surface-variant);
+  pointer-events: none;
+  white-space: nowrap;
+  line-height: 1;
+  transition:
+    top 0.15s ease,
+    left 0.15s ease,
+    font-size 0.15s ease,
+    color 0.15s ease;
+}
+
+.text-field.has-leading:not(.is-floating) .text-field__label {
+  left: 52px;
+}
+
+/* Masked notch on the top border when focused or filled */
+.text-field.is-floating .text-field__label {
+  top: 0;
+  left: 12px;
+  padding: 0 4px;
+  background-color: var(--text-field-bg);
+}
+
+.text-field.is-focused .text-field__label {
+  color: var(--color-primary);
+}
+
+.text-field.is-error .text-field__label {
+  color: var(--color-error);
+}
+
+/* Leading & Trailing Icons / Prefixes */
+.text-field__icon {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  min-width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-on-surface-variant);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.text-field__icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.text-field__icon--leading {
+  left: 14px;
+  pointer-events: none;
+}
+
+.text-field__icon--trailing {
+  right: 12px;
+}
+
+.text-field__icon-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.text-field__icon-btn:hover {
+  color: var(--color-on-surface);
+}
+
+.text-field.is-error .text-field__icon--trailing {
+  color: var(--color-error);
+}
+
+/* Supporting Text */
+.text-field__supporting {
+  padding: 4px 16px 0;
+  color: var(--color-on-surface-variant);
+}
+
+.text-field.is-error .text-field__supporting {
+  color: var(--color-error);
+}
