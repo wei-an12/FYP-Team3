@@ -1,0 +1,91 @@
+.dialog-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background-color: rgba(0, 0, 0, 0.36);
+  animation: dialog-fade-in 0.16s ease-out;
+}
+
+.dialog {
+  width: 100%;
+  max-width: 400px;
+  padding: 24px;
+  border-radius: 28px;
+  background-color: var(--color-surface-container-high);
+  color: var(--color-on-surface);
+  box-shadow: 0 12px 32px rgba(24, 29, 25, 0.16);
+  animation: dialog-scale-in 0.18s cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Header Icon (Centered Variant) */
+.dialog__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin: 0 auto 16px;
+  color: var(--color-secondary);
+  font-size: 22px;
+}
+
+.dialog__icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* Title & Supporting Text */
+.dialog__title {
+  color: var(--color-on-surface);
+  text-align: left;
+  margin-bottom: 16px;
+}
+
+.dialog__supporting {
+  color: var(--color-on-surface-variant);
+  text-align: left;
+}
+
+/* Center title & supporting text when an icon is present */
+.dialog--with-icon .dialog__title,
+.dialog--with-icon .dialog__supporting {
+  text-align: center;
+}
+
+/* Optional embedded form/content slot */
+.dialog__body {
+  margin-top: 16px;
+}
+
+/* Bottom-right Action Row */
+.dialog__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+@keyframes dialog-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes dialog-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

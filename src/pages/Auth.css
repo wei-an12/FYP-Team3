@@ -100,27 +100,12 @@
   gap: 8px;
 }
 
-.auth-label-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.auth-hint {
-  color: var(--color-on-surface-variant);
-}
-
-.auth-otp-field .text-field__input {
-  letter-spacing: 8px;
-  font-weight: 500;
-  font-size: 20px;
-}
-
 .auth-submit-btn {
   width: 100%;
 }
 
 .auth-resend {
+  margin-top: 14px;
   text-align: center;
 }
 
@@ -151,6 +136,13 @@
   gap: 8px;
   flex-wrap: wrap;
   color: var(--color-on-surface-variant);
+}
+
+.auth-clinic-phone {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-primary);
 }
 
 .auth-staff-link {
