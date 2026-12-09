@@ -1,83 +1,81 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabaseClient';
 import Button from '../components/Button';
 import TextField from '../components/TextField';
+import Dialog from '../components/Dialog';
+import OtpInput from '../components/OtpInput';
 import clinicLogo from '../assets/logo-horizontal.svg';
 import './Auth.css';
 
 const COUNTRY_CODE = '+65';
+const CLINIC_PHONE = '+65 6123 4567';
+const EMPTY_OTP = ['', '', '', '', '', ''];
 
-function getPhoneFieldState(digits, touched, apiError) {
-  if (apiError) {
-    return { error: apiError, supportingText: '' };
-  }
-  if (digits.length === 0) {
-    return touched
-      ? { error: 'Mobile number is required.', supportingText: '' }
-      : { error: '', supportingText: '*Required' };
-  }
-  if (!/^[89]/.test(digits)) {
-    return {
-      error: 'Please enter a valid number.',
-      supportingText: '',
-    };
-  }
-  if (digits.length < 8) {
-    return touched
-      ? { error: 'Please enter a valid number.', supportingText: '' }
-      : { error: '', supportingText: '' };
-  }
-  return { error: '', supportingText: '' };
+function getPhoneError(digits, touched, apiError) {
+  if (apiError) return apiError;
+  if (digits.length === 0) return touched ? 'Mobile number is required.' : '';
+  if (!/^[89]/.test(digits)) return 'Please enter a valid number.';
+  if (digits.length < 8) return touched ? 'Please enter a valid number.' : '';
+  return '';
 }
 
-function getOtpFieldState(code, touched, apiError, infoMessage) {
+function getOtpFieldState(digits, touched, apiError, infoMessage) {
   if (apiError) {
     return { error: apiError, supportingText: '' };
   }
-  if (code.length === 0) {
+  const count = digits.filter(Boolean).length;
+  if (count === 0) {
     return touched
       ? { error: 'Please enter the 6-digit verification code.', supportingText: '' }
-      : {
-          error: '',
-          supportingText: infoMessage || '',
-        };
+      : { error: '', supportingText: infoMessage || '' };
   }
-  if (code.length < 6) {
+  if (count < 6) {
     return touched
-      ? { error: `Code must be 6 digits.`, supportingText: '' }
-      : { error: '', supportingText: `` };
+      ? { error: 'Code must be 6 digits.', supportingText: '' }
+      : { error: '', supportingText: '' };
   }
   return { error: '', supportingText: '' };
 }
 
 export default function PatientLogin() {
   const navigate = useNavigate();
+  const verifyLockRef = useRef(false);
+  const disableAutoSubmitRef = useRef(false);
 
-  const [step, setStep] = useState('phone'); // 'phone' | 'otp'
   const [phoneInput, setPhoneInput] = useState('');
   const [phoneTouched, setPhoneTouched] = useState(false);
   const [phoneApiError, setPhoneApiError] = useState('');
 
+  const [otpDialogOpen, setOtpDialogOpen] = useState(false);
   const [fullPhone, setFullPhone] = useState('');
-  const [otp, setOtp] = useState('');
+  const [otpDigits, setOtpDigits] = useState(EMPTY_OTP);
   const [otpTouched, setOtpTouched] = useState(false);
   const [otpApiError, setOtpApiError] = useState('');
   const [otpInfo, setOtpInfo] = useState('');
 
-  const [loading, setLoading] = useState(false);
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [verifyingOtp, setVerifyingOtp] = useState(false);
   const [resendTimer, setResendTimer] = useState(0);
 
-  // Countdown timer for resending SMS
   useEffect(() => {
     if (resendTimer <= 0) return;
     const timer = setTimeout(() => setResendTimer((prev) => prev - 1), 1000);
     return () => clearTimeout(timer);
   }, [resendTimer]);
 
-  const phoneState = getPhoneFieldState(phoneInput, phoneTouched, phoneApiError);
-  const otpState = getOtpFieldState(otp, otpTouched, otpApiError, otpInfo);
+  const phoneError = getPhoneError(phoneInput, phoneTouched, phoneApiError);
+  const otpState = getOtpFieldState(otpDigits, otpTouched, otpApiError, otpInfo);
   const isPhoneValid = /^[89]\d{7}$/.test(phoneInput);
+
+  const resetOtpState = (info = '') => {
+    verifyLockRef.current = false;
+    disableAutoSubmitRef.current = false;
+    setOtpDigits(EMPTY_OTP);
+    setOtpTouched(false);
+    setOtpApiError('');
+    setOtpInfo(info);
+  };
 
   const handlePhoneChange = (e) => {
     const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, 8);
@@ -93,11 +91,11 @@ export default function PatientLogin() {
     if (!isPhoneValid) return;
 
     const formatted = `${COUNTRY_CODE}${phoneInput}`;
-    setLoading(true);
+    setSendingOtp(true);
     const { error: otpError } = await supabase.auth.signInWithOtp({
       phone: formatted,
     });
-    setLoading(false);
+    setSendingOtp(false);
 
     if (otpError) {
       setPhoneApiError(otpError.message);
@@ -105,64 +103,79 @@ export default function PatientLogin() {
     }
 
     setFullPhone(formatted);
-    setOtp('');
-    setOtpTouched(false);
-    setOtpApiError('');
-    setOtpInfo('');
+    resetOtpState();
     setResendTimer(60);
-    setStep('otp');
+    setOtpDialogOpen(true);
   };
 
-  const handleOtpChange = (e) => {
-    const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, 6);
-    setOtp(digitsOnly);
-    if (otpApiError) setOtpApiError('');
-    if (otpInfo) setOtpInfo('');
-  };
+  const verifyOtpCode = async (codeToVerify) => {
+    if (verifyLockRef.current) return;
 
-  const handleVerifyOtp = async (e) => {
-    e.preventDefault();
     setOtpTouched(true);
     setOtpApiError('');
 
-    if (otp.length !== 6) return;
+    if (!/^\d{6}$/.test(codeToVerify)) return;
 
-    setLoading(true);
+    verifyLockRef.current = true;
+    setVerifyingOtp(true);
     const { error: verifyError } = await supabase.auth.verifyOtp({
       phone: fullPhone,
-      token: otp,
+      token: codeToVerify,
       type: 'sms',
     });
-    setLoading(false);
+    verifyLockRef.current = false;
+    setVerifyingOtp(false);
 
     if (verifyError) {
+      disableAutoSubmitRef.current = true;
       setOtpApiError(verifyError.message);
       return;
     }
 
+    setOtpDialogOpen(false);
     navigate('/dashboard');
   };
 
+  const handleOtpChange = (nextDigits) => {
+    setOtpDigits(nextDigits);
+    if (otpApiError) setOtpApiError('');
+    if (otpInfo) setOtpInfo('');
+
+    const nextCode = nextDigits.join('');
+    if (!disableAutoSubmitRef.current && /^\d{6}$/.test(nextCode)) {
+      verifyOtpCode(nextCode);
+    }
+  };
+
+  const handleVerifyOtp = (e) => {
+    e?.preventDefault?.();
+    verifyOtpCode(otpDigits.join(''));
+  };
+
   const handleResendOtp = async () => {
-    if (resendTimer > 0 || loading) return;
+    if (resendTimer > 0 || verifyingOtp) return;
     setOtpApiError('');
     setOtpInfo('');
-    setLoading(true);
+    setVerifyingOtp(true);
 
     const { error: resendError } = await supabase.auth.signInWithOtp({
       phone: fullPhone,
     });
-    setLoading(false);
+    setVerifyingOtp(false);
 
     if (resendError) {
       setOtpApiError(resendError.message);
       return;
     }
 
-    setOtp('');
-    setOtpTouched(false);
-    setOtpInfo('A new 6-digit code was sent via SMS.');
+    resetOtpState('A new 6-digit code was sent via SMS.');
     setResendTimer(60);
+  };
+
+  const handleCloseOtpDialog = () => {
+    if (verifyingOtp) return;
+    setOtpDialogOpen(false);
+    resetOtpState();
   };
 
   return (
@@ -183,135 +196,106 @@ export default function PatientLogin() {
               className="auth-card__logo"
             />
             <span className="auth-badge label-md">Patient Portal</span>
-            <h1 className="headline-sm auth-card__title">
-              {step === 'phone' ? 'Sign In or Register' : 'Verify Your Number'}
-            </h1>
+            <h1 className="headline-sm auth-card__title">Sign In or Register</h1>
             <p className="body-md auth-card__subtitle">
-              {step === 'phone'
-                ? 'Enter your mobile number to receive a one-time SMS verification code.'
-                : `We sent a 6-digit SMS code to ${fullPhone}`}
+              Enter your mobile number to receive a one-time SMS verification code.
             </p>
           </div>
 
-          {step === 'phone' ? (
-            <form onSubmit={handleSendOtp} className="auth-form" noValidate>
-              <div className="auth-field">
-                <TextField
-                  id="patient-phone"
-                  type="tel"
-                  label="Mobile Number*"
-                  inputMode="numeric"
-                  autoComplete="tel-national"
-                  value={phoneInput}
-                  onChange={handlePhoneChange}
-                  onBlur={() => setPhoneTouched(true)}
-                  leadingIcon={COUNTRY_CODE}
-                  trailingIcon={
-                    phoneInput && !phoneState.error ? (
-                      <i className="fa-regular fa-circle-xmark" />
-                    ) : undefined
-                  }
-                  onTrailingIconClick={() => {
-                    setPhoneInput('');
-                    setPhoneApiError('');
-                    setPhoneTouched(false);
-                  }}
-                  error={phoneState.error}
-                  supportingText={phoneState.supportingText}
-                  disabled={loading}
-                  required
-                />
-              </div>
+          <form onSubmit={handleSendOtp} className="auth-form" noValidate>
+            <div className="auth-field">
+              <TextField
+                id="patient-phone"
+                type="tel"
+                label="Mobile Number"
+                inputMode="numeric"
+                autoComplete="tel-national"
+                value={phoneInput}
+                onChange={handlePhoneChange}
+                onBlur={() => setPhoneTouched(true)}
+                leadingIcon={COUNTRY_CODE}
+                trailingIcon={
+                  phoneInput && !phoneError ? (
+                    <i className="fa-regular fa-circle-xmark" />
+                  ) : undefined
+                }
+                onTrailingIconClick={() => {
+                  setPhoneInput('');
+                  setPhoneApiError('');
+                  setPhoneTouched(false);
+                }}
+                error={phoneError}
+                disabled={sendingOtp}
+                required
+              />
+            </div>
 
-              <Button
-                type="submit"
-                size="md"
-                variant="primary"
-                className="auth-submit-btn"
-                disabled={loading || !isPhoneValid}
-                icon={<i className="fa-solid fa-comment-sms" aria-hidden="true" />}
-              >
-                {loading ? 'Sending Code...' : 'Send OTP Code'}
-              </Button>
-            </form>
-          ) : (
-            <form onSubmit={handleVerifyOtp} className="auth-form" noValidate>
-              <div className="auth-field">
-                <div className="auth-label-row">
-                  <span className="label-md auth-hint">Didn&apos;t get it?</span>
-                  <button
-                    type="button"
-                    className="auth-text-btn label-md"
-                    onClick={() => {
-                      setStep('phone');
-                      setOtp('');
-                      setOtpTouched(false);
-                      setOtpApiError('');
-                      setOtpInfo('');
-                    }}
-                    disabled={loading}
-                  >
-                    Change number
-                  </button>
-                </div>
-
-                <TextField
-                  id="otp-code"
-                  type="text"
-                  label="6-Digit OTP Code"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  value={otp}
-                  onChange={handleOtpChange}
-                  onBlur={() => setOtpTouched(true)}
-                  error={otpState.error}
-                  supportingText={otpState.supportingText}
-                  className="auth-otp-field"
-                  disabled={loading}
-                  autoFocus
-                  required
-                />
-              </div>
-
-              <Button
-                type="submit"
-                size="md"
-                variant="primary"
-                className="auth-submit-btn"
-                disabled={loading || otp.length !== 6}
-                icon={<i className="fa-solid fa-check" aria-hidden="true" />}
-              >
-                {loading ? 'Verifying...' : 'Verify & Continue'}
-              </Button>
-
-              <div className="auth-resend">
-                {resendTimer > 0 ? (
-                  <span className="body-sm auth-resend__wait">
-                    Resend code in {resendTimer}s
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleResendOtp}
-                    className="auth-text-btn label-lg"
-                    disabled={loading}
-                  >
-                    Resend SMS Code
-                  </button>
-                )}
-              </div>
-            </form>
-          )}
+            <Button
+              type="submit"
+              size="md"
+              variant="primary"
+              className="auth-submit-btn"
+              disabled={sendingOtp || !isPhoneValid}
+              icon={<i className="fa-solid fa-comment-sms" aria-hidden="true" />}
+            >
+              {sendingOtp ? 'Sending Code...' : 'Send OTP Code'}
+            </Button>
+          </form>
 
           <div className="auth-card__footer">
-            <span className="body-sm">Clinic physician or receptionist?</span>
-            <Link to="/staff/login" className="auth-staff-link label-lg">
-              Staff Login →
-            </Link>
+            <span className="body-sm">Changed number? Contact clinic</span>
+            <span className="auth-clinic-phone label-lg">
+              <i className="fa-solid fa-phone" aria-hidden="true" />
+              <span>{CLINIC_PHONE}</span>
+            </span>
           </div>
         </div>
       </main>
+
+      <Dialog
+        open={otpDialogOpen}
+        onClose={handleCloseOtpDialog}
+        closeOnBackdropClick={false}
+        icon={<i className="fa-solid fa-shield-halved" aria-hidden="true" />}
+        title="Verify Your Number"
+        supportingText={`We sent a 6-digit SMS code to ${fullPhone}`}
+        cancelLabel="Change Number"
+        confirmLabel={verifyingOtp ? 'Verifying...' : 'Verify & Continue'}
+        confirmIcon={<i className="fa-solid fa-check" aria-hidden="true" />}
+        onConfirm={handleVerifyOtp}
+        loading={verifyingOtp}
+      >
+        <form onSubmit={handleVerifyOtp} noValidate>
+          <OtpInput
+            length={6}
+            value={otpDigits}
+            onChange={handleOtpChange}
+            onBlur={() => setOtpTouched(true)}
+            error={otpState.error}
+            supportingText={otpState.supportingText}
+            disabled={verifyingOtp}
+            autoFocus
+          />
+          <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
+        </form>
+
+        <div className="auth-resend">
+          {resendTimer > 0 ? (
+            <span className="body-sm auth-resend__wait">
+              Resend code in {resendTimer}s
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={handleResendOtp}
+              className="auth-text-btn label-lg"
+              disabled={verifyingOtp}
+            >
+              Resend SMS Code
+            </button>
+          )}
+        </div>
+      </Dialog>
     </div>
   );
 }
