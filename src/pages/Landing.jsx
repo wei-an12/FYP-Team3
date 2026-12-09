@@ -5,7 +5,7 @@ import heroImg1 from '../assets/hero-1.png';
 import heroImg2 from '../assets/hero-2.png';
 import heroImg3 from '../assets/hero-3.png';
 import Button from '../components/Button';
-import './landing.css';
+import './Landing.css';
 
 const NAV_ITEMS = [
   { id: 'home', label: 'Home' },
@@ -156,7 +156,12 @@ export default function Landing() {
               </button>
             ))}
 
-            <Button to="/login" variant="primary" size="sm" icon={<i className="fa-solid fa-user" aria-hidden="true" />}>
+            <Button
+              to="/login" 
+              variant="primary" 
+              size="sm" 
+              icon={<i className="fa-solid fa-user" aria-hidden="true" />}
+            >
               Login/Signup
             </Button>
           </nav>
