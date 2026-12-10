@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import clinicLogo from '../assets/logo-vertical.svg';
+import verticalLogo from '../assets/logo-vertical.svg';
+import horizontalLogo from '../assets/logo-horizontal.svg';
 import './Sidebar.css';
 
 const DEFAULT_NAV_ITEMS = [
@@ -25,74 +26,89 @@ export default function Sidebar({
   onNavigate,
   onLogout,
   items = DEFAULT_NAV_ITEMS,
-  defaultCollapsed = false,
+  collapsedLogo = verticalLogo,
+  expandedLogo = horizontalLogo,
 }) {
-  const [isCollapsed, setIsCollapsed] = useState(defaultCollapsed);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
+
+  const isExpanded = isHovered || isFocused;
+
+  const handleBlur = (e) => {
+    if (!e.currentTarget.contains(e.relatedTarget)) {
+      setIsFocused(false);
+    }
+  };
 
   return (
-    <aside
-      className={`sidebar ${isCollapsed ? 'sidebar--collapsed' : 'sidebar--expanded'}`}
-      aria-label="Sidebar navigation"
-    >
-      {/* Top Section: Clinic Logo (Click to collapse/expand) */}
-      <div className="sidebar__header">
-        <button
-          type="button"
-          className="sidebar__brand"
-          onClick={() => setIsCollapsed((prev) => !prev)}
-          aria-expanded={!isCollapsed}
-          aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        >
+    <div className="sidebar-shell">
+      <aside
+        className={`sidebar ${isExpanded ? 'sidebar--expanded' : 'sidebar--collapsed'}`}
+        aria-label="Sidebar navigation"
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+        onFocus={() => setIsFocused(true)}
+        onBlur={handleBlur}
+      >
+        {/* Top Section: Icon when collapsed, full horizontal lockup when expanded */}
+        <div className="sidebar__header">
           <img
-            src={clinicLogo}
+            src={collapsedLogo}
             alt="TCM Clinic"
-            className="sidebar__logo"
+            aria-hidden={isExpanded}
+            className="sidebar__logo sidebar__logo--collapsed"
           />
-        </button>
-      </div>
+          <img
+            src={expandedLogo}
+            alt="TCM Clinic - Online Booking & Care"
+            aria-hidden={!isExpanded}
+            className="sidebar__logo sidebar__logo--expanded"
+          />
+        </div>
 
-      {/* Middle Section: Navigation Pills */}
-      <nav className="sidebar__nav" aria-label="Portal sections">
-        {items.map((item) => {
-          const isActive = activePage === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onNavigate?.(item.id)}
-              aria-current={isActive ? 'page' : undefined}
-              title={isCollapsed ? item.label : undefined}
-              className={`sidebar__item label-lg ${
-                isActive ? 'sidebar__item--active' : ''
-              }`}
-            >
-              <span className="sidebar__icon" aria-hidden="true">
-                <i className={item.icon} />
-              </span>
-              {!isCollapsed && (
-                <span className="sidebar__label">{item.label}</span>
-              )}
-            </button>
-          );
-        })}
-      </nav>
+        {/* Middle Section: Navigation Pills */}
+        <nav className="sidebar__nav" aria-label="Portal sections">
+          {items.map((item) => {
+            const isActive = activePage === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onNavigate?.(item.id)}
+                aria-current={isActive ? 'page' : undefined}
+                aria-label={item.label}
+                className={`sidebar__item label-lg ${
+                  isActive ? 'sidebar__item--active' : ''
+                }`}
+              >
+                <span className="sidebar__icon" aria-hidden="true">
+                  <i className={item.icon} />
+                </span>
+                <span className="sidebar__label" aria-hidden={!isExpanded}>
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </nav>
 
-      {/* Bottom Section: Log Out */}
-      <div className="sidebar__footer">
-        <button
-          type="button"
-          onClick={onLogout}
-          title={isCollapsed ? 'Log Out' : undefined}
-          aria-label="Log Out"
-          className="sidebar__logout label-lg"
-        >
-          <span className="sidebar__icon" aria-hidden="true">
-            <i className="fa-solid fa-right-from-bracket" />
-          </span>
-          {!isCollapsed && <span>Log Out</span>}
-        </button>
-      </div>
-    </aside>
+        {/* Bottom Section: Log Out */}
+        <div className="sidebar__footer">
+          <button
+            type="button"
+            onClick={onLogout}
+            aria-label="Log Out"
+            className="sidebar__logout label-lg"
+          >
+            <span className="sidebar__icon" aria-hidden="true">
+              <i className="fa-solid fa-right-from-bracket" />
+            </span>
+            <span className="sidebar__logout-label" aria-hidden={!isExpanded}>
+              Log Out
+            </span>
+          </button>
+        </div>
+      </aside>
+    </div>
   );
 }
