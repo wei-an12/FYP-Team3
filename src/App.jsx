@@ -1,18 +1,153 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { supabase } from './lib/supabaseClient';
+import { getDashboardByRole, normalizeStaffRole } from './lib/staffRoutes';
 import Landing from './pages/Landing';
 import PatientLogin from './pages/PatientLogin';
 import StaffLogin from './pages/StaffLogin';
 import PatientDashboard from './pages/PatientDashboard';
+import AdminDashboard from './pages/AdminDashboard';
+
+function StaffRoleGuard({ requiredRole, children }) {
+  const location = useLocation();
+  const [status, setStatus] = useState('checking'); // 'checking' | 'allowed' | 'redirect'
+  const [redirectPath, setRedirectPath] = useState('/staff/login');
+
+  useEffect(() => {
+    let active = true;
+
+    async function verifyStaffAccess() {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!active) return;
+
+      // Require both an active Supabase session and completed Step 2 OTP
+      if (!user || sessionStorage.getItem('staff_otp_verified') !== user.id) {
+        setRedirectPath('/staff/login');
+        setStatus('redirect');
+        return;
+      }
+
+      const { data: profile } = await supabase
+        .from('staff_profile')
+        .select('role, is_active')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      if (!active) return;
+
+      if (!profile || !profile.is_active) {
+        sessionStorage.removeItem('staff_otp_verified');
+        sessionStorage.removeItem('staff_role');
+        await supabase.auth.signOut();
+        setRedirectPath('/staff/login');
+        setStatus('redirect');
+        return;
+      }
+
+      const role = normalizeStaffRole(profile.role);
+      const homeDashboard = getDashboardByRole(role);
+
+      if (!homeDashboard) {
+        setRedirectPath('/staff/login');
+        setStatus('redirect');
+        return;
+      }
+
+      if (requiredRole && role !== requiredRole) {
+        setRedirectPath(homeDashboard);
+        setStatus('redirect');
+        return;
+      }
+
+      if (!requiredRole) {
+        setRedirectPath(homeDashboard);
+        setStatus('redirect');
+        return;
+      }
+
+      setStatus('allowed');
+    }
+
+    verifyStaffAccess();
+    return () => {
+      active = false;
+    };
+  }, [requiredRole]);
+
+  if (status === 'checking') return null;
+
+  if (status === 'redirect') {
+    return (
+      <Navigate
+        to={redirectPath}
+        state={redirectPath === '/staff/login' ? { from: location } : undefined}
+        replace
+      />
+    );
+  }
+
+  return children;
+}
+
+function RolePortalPlaceholder({ title }) {
+  return (
+    <div style={{ padding: '32px' }}>
+      <h1 className="headline-lg">{title}</h1>
+      <p className="body-md">Dashboard view coming next.</p>
+    </div>
+  );
+}
 
 export default function App() {
   return (
     <BrowserRouter>
-      {/* Public routes */}
       <Routes>
+        {/* Public Routes */}
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<PatientLogin />} />
         <Route path="/staff/login" element={<StaffLogin />} />
+
+        {/* Patient Portal */}
         <Route path="/patient/dashboard" element={<PatientDashboard />} />
+        <Route
+          path="/dashboard"
+          element={<Navigate to="/patient/dashboard" replace />}
+        />
+
+        {/* Role-Based Staff Portals */}
+        <Route
+          path="/admin/dashboard"
+          element={
+            <StaffRoleGuard requiredRole="admin">
+              <AdminDashboard />
+            </StaffRoleGuard>
+          }
+        />
+        <Route
+          path="/receptionist/dashboard"
+          element={
+            <StaffRoleGuard requiredRole="receptionist">
+              <RolePortalPlaceholder title="Receptionist Dashboard" />
+            </StaffRoleGuard>
+          }
+        />
+        <Route
+          path="/physician/dashboard"
+          element={
+            <StaffRoleGuard requiredRole="physician">
+              <RolePortalPlaceholder title="Physician Dashboard" />
+            </StaffRoleGuard>
+          }
+        />
+
+        {/* Legacy /staff/dashboard auto-redirects to the logged-in staff role */}
+        <Route path="/staff/dashboard" element={<StaffRoleGuard />} />
+
+        {/* Catch-all Fallback */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );
