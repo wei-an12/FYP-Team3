@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { supabase, otpClient } from '../lib/supabaseClient';
+import { getDashboardByRole, normalizeStaffRole } from '../lib/staffRoutes';
 import Button from '../components/Button';
 import TextField from '../components/TextField';
 import Dialog from '../components/Dialog';
@@ -56,7 +57,7 @@ function getPasswordFieldState(password, touched, apiError) {
   if (password.length < 6) {
     return touched
       ? { error: 'Password must be at least 6 characters.', supportingText: '' }
-      : { error: '', supportingText: `At least 6 characters (${password.length}/6)` };
+      : { error: '', supportingText: '' };
   }
   return { error: '', supportingText: '' };
 }
@@ -85,8 +86,6 @@ export default function StaffLogin() {
   const verifyLockRef = useRef(false);
   const disableAutoSubmitRef = useRef(false);
 
-  const destination = location.state?.from?.pathname || '/staff/dashboard';
-
   // Step 1: Email & Password
   const [email, setEmail] = useState('');
   const [emailTouched, setEmailTouched] = useState(false);
@@ -101,6 +100,7 @@ export default function StaffLogin() {
   // Step 2: Staff Phone OTP Dialog
   const [otpDialogOpen, setOtpDialogOpen] = useState(false);
   const [pendingStaffId, setPendingStaffId] = useState('');
+  const [pendingStaffRole, setPendingStaffRole] = useState('');
   const [staffPhone, setStaffPhone] = useState('');
   const [otpDigits, setOtpDigits] = useState(EMPTY_OTP);
   const [otpTouched, setOtpTouched] = useState(false);
@@ -169,10 +169,10 @@ export default function StaffLogin() {
       return;
     }
 
-    // 2. Fetch active status and registered mobile number from staff_profile
+    // 2. Fetch active status, role, and mobile number from staff_profile
     const { data: staffProfile, error: profileError } = await supabase
       .from('staff_profile')
-      .select('is_active, phone')
+      .select('is_active, phone, role')
       .eq('id', data.user.id)
       .maybeSingle();
 
@@ -188,6 +188,16 @@ export default function StaffLogin() {
       setSigningIn(false);
       setEmailApiError(
         'This staff account is inactive. Please contact your clinic administrator.'
+      );
+      return;
+    }
+
+    const normalizedRole = normalizeStaffRole(staffProfile.role);
+    if (!getDashboardByRole(normalizedRole)) {
+      await supabase.auth.signOut();
+      setSigningIn(false);
+      setEmailApiError(
+        'No valid staff role is assigned to this profile. Contact your administrator.'
       );
       return;
     }
@@ -216,6 +226,7 @@ export default function StaffLogin() {
 
     setSigningIn(false);
     setPendingStaffId(data.user.id);
+    setPendingStaffRole(normalizedRole);
     setStaffPhone(formattedPhone);
     resetOtpState();
     setResendTimer(60);
@@ -247,6 +258,15 @@ export default function StaffLogin() {
     }
 
     sessionStorage.setItem('staff_otp_verified', pendingStaffId);
+    sessionStorage.setItem('staff_role', pendingStaffRole);
+
+    const roleDashboard = getDashboardByRole(pendingStaffRole);
+    const requestedFrom = location.state?.from?.pathname;
+    const destination =
+      requestedFrom && requestedFrom.startsWith(`/${pendingStaffRole}`)
+        ? requestedFrom
+        : roleDashboard;
+
     setOtpDialogOpen(false);
     navigate(destination, { replace: true });
   };
@@ -293,8 +313,10 @@ export default function StaffLogin() {
     setOtpDialogOpen(false);
     resetOtpState();
     setPendingStaffId('');
+    setPendingStaffRole('');
     setStaffPhone('');
     sessionStorage.removeItem('staff_otp_verified');
+    sessionStorage.removeItem('staff_role');
     await supabase.auth.signOut();
   };
 
