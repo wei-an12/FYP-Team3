@@ -1,4 +1,4 @@
-import Button from './src/components/Button';
+import Button from './Button';
 import './BlacklistedNotice.css';
 
 export default function BlacklistedNotice({ backTo = '/dashboard' }) {
