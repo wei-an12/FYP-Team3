@@ -1,0 +1,22 @@
+.blacklisted-card {
+  max-width: 512px;
+  margin: 0 auto;
+  padding: 24px;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+}
+
+.blacklisted-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #991b1b;
+}
+
+.blacklisted-text {
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: #b91c1c;
+}
