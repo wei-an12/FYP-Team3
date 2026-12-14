@@ -113,6 +113,10 @@ export default function App() {
         {/* Patient Portal */}
         <Route path="/patient/dashboard" element={<PatientDashboard />} />
         <Route
+          path="/patient/book"
+          element={<Navigate to="/patient/dashboard?book=true" replace />}
+        />
+        <Route
           path="/dashboard"
           element={<Navigate to="/patient/dashboard" replace />}
         />
@@ -135,12 +139,16 @@ export default function App() {
           }
         />
         <Route
-          path="/physician/dashboard"
+          path="/doctor/dashboard"
           element={
-            <StaffRoleGuard requiredRole="physician">
-              <RolePortalPlaceholder title="Physician Dashboard" />
+            <StaffRoleGuard requiredRole="doctor">
+              <RolePortalPlaceholder title="Doctor Dashboard" />
             </StaffRoleGuard>
           }
+        />
+        <Route
+          path="/physician/dashboard"
+          element={<Navigate to="/doctor/dashboard" replace />}
         />
 
         {/* Legacy /staff/dashboard auto-redirects to the logged-in staff role */}
