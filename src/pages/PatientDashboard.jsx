@@ -1,65 +1,31 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabaseClient';
 import Sidebar from '../components/Sidebar';
 import Button from '../components/Button';
 import Dialog from '../components/Dialog';
 import TextField from '../components/TextField';
+import {
+  getLocalToday,
+  formatTimeLabel,
+  fetchLoggedInPatient,
+  fetchPatientAppointments,
+  fetchAvailableTimings,
+  submitNewBooking,
+  submitRescheduleBooking,
+  cancelAppointmentInSupabase,
+} from '../lib/Booking.js';
 import './PatientDashboard.css';
 
 const CLINIC_PHONE = '+65 6123 4567';
 const CLINIC_ADDRESS = '123 Wellness Way, #02-14 Harmony Medical Hub';
-const DAILY_BOOKING_LIMIT = 1;
+const ACTIVE_BOOKING_LIMIT = 1;
 
 const SERVICES = [
-  'noob & Body Consultation',
+  'TCM Pulse & Body Consultation',
   'Acupuncture Therapy',
   'Fire & Vacuum Cupping',
   'Customized Herbal Prescriptions',
-];
-
-const PHYSICIANS = [
-  'Dr. Tan Mei Ling',
-  'Dr. Lim Wei Jie',
-  'Dr. Goh Shu Fen',
-];
-
-const TIME_SLOTS = [
-  '10:00 AM',
-  '11:30 AM',
-  '02:00 PM',
-  '04:00 PM',
-  '06:30 PM',
-];
-
-const INITIAL_APPOINTMENTS = [
-  {
-    id: 'APT-1042',
-    date: '2026-12-14',
-    time: '10:00 AM',
-    physician: 'Dr. Tan Mei Ling',
-    service: 'Acupuncture Therapy',
-    notes: 'Upper back tension and evening restlessness',
-    status: 'Confirmed',
-  },
-  {
-    id: 'APT-1018',
-    date: '2026-11-28',
-    time: '02:00 PM',
-    physician: 'Dr. Lim Wei Jie',
-    service: 'TCM Pulse & Body Consultation',
-    notes: 'Initial constitution diagnosis and herbal granule prescription',
-    status: 'Completed',
-  },
-  {
-    id: 'APT-0994',
-    date: '2026-11-10',
-    time: '04:00 PM',
-    physician: 'Dr. Tan Mei Ling',
-    service: 'Fire & Vacuum Cupping',
-    notes: 'Shoulder stiffness relief',
-    status: 'Completed',
-  },
 ];
 
 const INITIAL_PRESCRIPTION = {
@@ -128,19 +94,29 @@ function formatDisplayDate(isoDate) {
   });
 }
 
+function maskNric(nric) {
+  if (!nric || nric.length < 5) return 'S••••567A';
+  return `${nric[0]}••••${nric.slice(-4)}`;
+}
+
 export default function PatientDashboard() {
   const navigate = useNavigate();
 
   const [activePage, setActivePage] = useState('dashboard');
-  const [appointments, setAppointments] = useState(INITIAL_APPOINTMENTS);
+  const [patientId, setPatientId] = useState(null);
+  const [isBlacklisted, setIsBlacklisted] = useState(false);
+  const [dashboardBanner, setDashboardBanner] = useState('');
+
+  const [appointments, setAppointments] = useState([]);
+  const [loadingAppointments, setLoadingAppointments] = useState(true);
   const [appointmentFilter, setAppointmentFilter] = useState('all');
   const [prescription, setPrescription] = useState(INITIAL_PRESCRIPTION);
 
   const [profile, setProfile] = useState({
-    fullName: 'Sarah Tan',
+    fullName: 'Patient',
     nricMasked: 'S••••567A',
     phone: '+65 9123 4567',
-    email: 'sarah.tan@example.com',
+    email: 'patient@example.com',
     emergencyContact: 'David Tan (+65 9876 5432)',
     preferences: 'Prefer concentrated herbal granules over raw decoction packs',
   });
@@ -148,33 +124,56 @@ export default function PatientDashboard() {
 
   // Booking / Reschedule Dialog State
   const [bookingDialogOpen, setBookingDialogOpen] = useState(false);
-  const [editingAppointmentId, setEditingAppointmentId] = useState(null);
+  const [editingAppointmentDbId, setEditingAppointmentDbId] = useState(null);
   const [selectedService, setSelectedService] = useState(SERVICES[0]);
-  const [selectedPhysician, setSelectedPhysician] = useState(PHYSICIANS[0]);
-  const [selectedDate, setSelectedDate] = useState('2026-12-18');
-  const [selectedTime, setSelectedTime] = useState(TIME_SLOTS[0]);
+  const [selectedDate, setSelectedDate] = useState('');
+  const [availableSlots, setAvailableSlots] = useState([]);
+  const [loadingSlots, setLoadingSlots] = useState(false);
+  const [selectedSlot, setSelectedSlot] = useState(null);
   const [bookingNotes, setBookingNotes] = useState('');
   const [bookingError, setBookingError] = useState('');
   const [savingBooking, setSavingBooking] = useState(false);
 
   // Cancel & Refill Dialog State
   const [appointmentToCancel, setAppointmentToCancel] = useState(null);
+  const [cancelling, setCancelling] = useState(false);
   const [refillDialogOpen, setRefillDialogOpen] = useState(false);
   const [refillRequested, setRefillRequested] = useState(false);
 
-  useEffect(() => {
-    let isMounted = true;
-    supabase.auth.getUser().then(({ data }) => {
-      if (isMounted && data?.user?.phone) {
-        setProfile((prev) => ({ ...prev, phone: data.user.phone }));
-      }
-    });
-    return () => {
-      isMounted = false;
-    };
+  // Load logged-in patient account, blacklist status, and appointments from Supabase
+  const loadDashboardData = useCallback(async () => {
+    setLoadingAppointments(true);
+    try {
+      const { account, patientProfile, isBlacklisted: blocked } =
+        await fetchLoggedInPatient();
+
+      setPatientId(account.id);
+      setIsBlacklisted(blocked);
+
+      setProfile((prev) => ({
+        ...prev,
+        fullName: patientProfile?.full_name || prev.fullName,
+        nricMasked: maskNric(patientProfile?.nric),
+        phone: account.phone_no ? `+${account.phone_no}` : prev.phone,
+      }));
+
+      const rows = await fetchPatientAppointments(account.id);
+      setAppointments(rows);
+    } catch (err) {
+      setDashboardBanner(err.message);
+    } finally {
+      setLoadingAppointments(false);
+    }
   }, []);
 
+  useEffect(() => {
+    loadDashboardData();
+  }, [loadDashboardData]);
+
+  // Rule 1: Check whether patient already has 1 active appointment
   const confirmedAppointments = appointments.filter((apt) => apt.status === 'Confirmed');
+  const hasActiveAppointment = confirmedAppointments.length >= ACTIVE_BOOKING_LIMIT;
+
   const filteredAppointments = appointments.filter((apt) => {
     if (appointmentFilter === 'upcoming') return apt.status === 'Confirmed';
     if (appointmentFilter === 'past') return apt.status !== 'Confirmed';
@@ -186,99 +185,146 @@ export default function PatientDashboard() {
   );
 
   const handleLogout = async () => {
+    localStorage.removeItem('user');
+    localStorage.removeItem('patient_id');
+    localStorage.removeItem('user_id');
     await supabase.auth.signOut();
     navigate('/login', { replace: true });
   };
 
-  const openNewBookingDialog = () => {
-    setEditingAppointmentId(null);
-    setSelectedService(SERVICES[0]);
-    setSelectedPhysician(PHYSICIANS[0]);
-    setSelectedDate('2026-12-18');
-    setSelectedTime(TIME_SLOTS[0]);
-    setBookingNotes('');
-    setBookingError('');
-    setBookingDialogOpen(true);
-  };
-
-  const openRescheduleDialog = (apt) => {
-    setEditingAppointmentId(apt.id);
-    setSelectedService(apt.service);
-    setSelectedPhysician(apt.physician);
-    setSelectedDate(apt.date);
-    setSelectedTime(apt.time);
-    setBookingNotes(apt.notes || '');
-    setBookingError('');
-    setBookingDialogOpen(true);
-  };
-
-  const handleConfirmBooking = () => {
+  // Rule 2: Fetch ONLY available timings whenever a date is chosen
+  const handleDateChange = async (newDate) => {
+    setSelectedDate(newDate);
+    setSelectedSlot(null);
     setBookingError('');
 
-    if (!selectedDate || !selectedTime) {
-      setBookingError('Please select both a date and time slot.');
+    if (!newDate) {
+      setAvailableSlots([]);
       return;
     }
 
-    const sameDayCount = appointments.filter(
-      (apt) =>
-        apt.status === 'Confirmed' &&
-        apt.date === selectedDate &&
-        apt.id !== editingAppointmentId
-    ).length;
+    setLoadingSlots(true);
+    try {
+      const slots = await fetchAvailableTimings(newDate);
+      setAvailableSlots(slots);
+    } catch (err) {
+      setBookingError(err.message);
+      setAvailableSlots([]);
+    } finally {
+      setLoadingSlots(false);
+    }
+  };
 
-    if (sameDayCount >= DAILY_BOOKING_LIMIT) {
-      setBookingError(
-        `You already have ${DAILY_BOOKING_LIMIT} confirmed appointment on ${formatDisplayDate(
-          selectedDate
-        )}. Please choose another date.`
+  // Step 1 Gate before opening New Booking Dialog (Rules 1 & 3)
+  const openNewBookingDialog = () => {
+    setDashboardBanner('');
+
+    if (isBlacklisted) {
+      setDashboardBanner(
+        'Your account status is BLACKLISTED. You are prevented from booking appointments.'
       );
       return;
     }
 
-    setSavingBooking(true);
-    setTimeout(() => {
-      if (editingAppointmentId) {
-        setAppointments((prev) =>
-          prev.map((apt) =>
-            apt.id === editingAppointmentId
-              ? {
-                  ...apt,
-                  service: selectedService,
-                  physician: selectedPhysician,
-                  date: selectedDate,
-                  time: selectedTime,
-                  notes: bookingNotes.trim(),
-                }
-              : apt
-          )
-        );
-      } else {
-        const newBooking = {
-          id: `APT-${Math.floor(1050 + Math.random() * 890)}`,
-          date: selectedDate,
-          time: selectedTime,
-          physician: selectedPhysician,
-          service: selectedService,
-          notes: bookingNotes.trim(),
-          status: 'Confirmed',
-        };
-        setAppointments((prev) => [newBooking, ...prev]);
-      }
+    if (hasActiveAppointment) {
+      setDashboardBanner(
+        'You already have 1 active appointment. Please complete or cancel it before booking another.'
+      );
+      return;
+    }
 
-      setSavingBooking(false);
-      setBookingDialogOpen(false);
-    }, 250);
+    const defaultDate = getLocalToday();
+    setEditingAppointmentDbId(null);
+    setSelectedService(SERVICES[0]);
+    setBookingNotes('');
+    setBookingError('');
+    setBookingDialogOpen(true);
+    handleDateChange(defaultDate);
   };
 
-  const handleConfirmCancel = () => {
+  const openRescheduleDialog = (apt) => {
+    setDashboardBanner('');
+
+    if (isBlacklisted) {
+      setDashboardBanner(
+        'Your account status is BLACKLISTED. You cannot reschedule appointments.'
+      );
+      return;
+    }
+
+    setEditingAppointmentDbId(apt.dbId);
+    setSelectedService(apt.service);
+    setBookingNotes(apt.notes || '');
+    setBookingError('');
+    setBookingDialogOpen(true);
+    handleDateChange(apt.date);
+  };
+
+  // Step 3: Submit booking / reschedule to Supabase (enforces BLACKLISTED & 1-booking limit)
+  const handleConfirmBooking = async () => {
+    setBookingError('');
+
+    if (isBlacklisted) {
+      setBookingError('Your account is BLACKLISTED. Booking submission is blocked.');
+      return;
+    }
+
+    if (!selectedDate || !selectedSlot) {
+      setBookingError('Please select a date and an available timing.');
+      return;
+    }
+
+    if (!editingAppointmentDbId && hasActiveAppointment) {
+      setBookingError('You already have 1 active appointment.');
+      return;
+    }
+
+    setSavingBooking(true);
+    try {
+      if (editingAppointmentDbId) {
+        await submitRescheduleBooking({
+          appointmentDbId: editingAppointmentDbId,
+          patientId,
+          date: selectedDate,
+          slot: selectedSlot,
+          service: selectedService,
+          notes: bookingNotes,
+        });
+      } else {
+        await submitNewBooking({
+          patientId,
+          date: selectedDate,
+          slot: selectedSlot,
+          service: selectedService,
+          notes: bookingNotes,
+        });
+      }
+
+      setBookingDialogOpen(false);
+      await loadDashboardData();
+    } catch (err) {
+      setBookingError(err.message);
+      // Refresh available slots in case the chosen slot was just taken
+      await handleDateChange(selectedDate);
+    } finally {
+      setSavingBooking(false);
+    }
+  };
+
+  const handleConfirmCancel = async () => {
     if (!appointmentToCancel) return;
-    setAppointments((prev) =>
-      prev.map((apt) =>
-        apt.id === appointmentToCancel.id ? { ...apt, status: 'Cancelled' } : apt
-      )
-    );
-    setAppointmentToCancel(null);
+    setCancelling(true);
+    try {
+      await cancelAppointmentInSupabase(appointmentToCancel.dbId, patientId);
+      setAppointmentToCancel(null);
+      setDashboardBanner('');
+      await loadDashboardData();
+    } catch (err) {
+      setDashboardBanner(err.message);
+      setAppointmentToCancel(null);
+    } finally {
+      setCancelling(false);
+    }
   };
 
   const handleLogDose = () => {
@@ -338,12 +384,34 @@ export default function PatientDashboard() {
                     variant="primary"
                     size="sm"
                     onClick={openNewBookingDialog}
+                    disabled={isBlacklisted || hasActiveAppointment}
                     icon={<i className="fa-solid fa-calendar-plus" aria-hidden="true" />}
                   >
                     Book Appointment
                   </Button>
                 </div>
               </header>
+
+              {/* Rule 1 & Rule 3 Notice Banners */}
+              {isBlacklisted && (
+                <p className="body-sm booking-form__error" role="alert">
+                  Your account status is currently <strong>BLACKLISTED</strong>. Online
+                  appointment booking is disabled. Please contact {CLINIC_PHONE}.
+                </p>
+              )}
+
+              {!isBlacklisted && hasActiveAppointment && (
+                <p className="label-md dash-card__notice" role="status">
+                  You currently have 1 active appointment. Complete or cancel your existing
+                  appointment before booking another.
+                </p>
+              )}
+
+              {dashboardBanner && (
+                <p className="body-sm booking-form__error" role="alert">
+                  {dashboardBanner}
+                </p>
+              )}
 
               {/* Summary Strip */}
               <section className="dashboard-stats" aria-label="Account summary">
@@ -358,7 +426,7 @@ export default function PatientDashboard() {
                     {confirmedAppointments.length}
                   </p>
                   <p className="body-sm stat-card__meta">
-                    Limit: {DAILY_BOOKING_LIMIT} active appointment per day
+                    Limit: {ACTIVE_BOOKING_LIMIT} active appointment at a time
                   </p>
                 </article>
 
@@ -418,18 +486,24 @@ export default function PatientDashboard() {
                   </div>
 
                   <div className="appointment-list">
-                    {filteredAppointments.length === 0 ? (
+                    {loadingAppointments ? (
+                      <div className="empty-state">
+                        <p className="body-md empty-state__text">Loading appointments...</p>
+                      </div>
+                    ) : filteredAppointments.length === 0 ? (
                       <div className="empty-state">
                         <p className="body-md empty-state__text">
                           No appointments found under this filter.
                         </p>
-                        <Button variant="secondary" size="sm" onClick={openNewBookingDialog}>
-                          Book a Session
-                        </Button>
+                        {!isBlacklisted && !hasActiveAppointment && (
+                          <Button variant="secondary" size="sm" onClick={openNewBookingDialog}>
+                            Book a Session
+                          </Button>
+                        )}
                       </div>
                     ) : (
                       filteredAppointments.map((apt) => (
-                        <article key={apt.id} className="appointment-item">
+                        <article key={apt.dbId} className="appointment-item">
                           <div className="appointment-item__info">
                             <div className="appointment-item__top">
                               <span className="label-lg appointment-item__date">
@@ -458,6 +532,7 @@ export default function PatientDashboard() {
                                 variant="outline"
                                 size="xs"
                                 onClick={() => openRescheduleDialog(apt)}
+                                disabled={isBlacklisted}
                               >
                                 Reschedule
                               </Button>
@@ -600,6 +675,7 @@ export default function PatientDashboard() {
                     variant="primary"
                     size="sm"
                     onClick={openNewBookingDialog}
+                    disabled={isBlacklisted || hasActiveAppointment}
                     icon={<i className="fa-solid fa-calendar-plus" aria-hidden="true" />}
                   >
                     Book Follow-Up
@@ -809,13 +885,13 @@ export default function PatientDashboard() {
         onClose={() => !savingBooking && setBookingDialogOpen(false)}
         closeOnBackdropClick={false}
         icon={<i className="fa-solid fa-calendar-check" aria-hidden="true" />}
-        title={editingAppointmentId ? 'Reschedule Appointment' : 'Book TCM Appointment'}
-        supportingText="Select a treatment, physician, date, and preferred time slot."
+        title={editingAppointmentDbId ? 'Reschedule Appointment' : 'Book TCM Appointment'}
+        supportingText="Choose a treatment, date, and available timing. An available TCM physician will be assigned automatically."
         cancelLabel="Cancel"
         confirmLabel={
           savingBooking
             ? 'Saving...'
-            : editingAppointmentId
+            : editingAppointmentDbId
               ? 'Save Changes'
               : 'Confirm Booking'
         }
@@ -840,47 +916,41 @@ export default function PatientDashboard() {
             </div>
           </div>
 
-          <div className="booking-group">
-            <span className="booking-group__label label-md">Preferred Physician</span>
-            <div className="option-pills">
-              {PHYSICIANS.map((doc) => (
-                <Button
-                  key={doc}
-                  size="xs"
-                  variant={selectedPhysician === doc ? 'primary' : 'outline'}
-                  onClick={() => setSelectedPhysician(doc)}
-                >
-                  {doc}
-                </Button>
-              ))}
-            </div>
-          </div>
-
           <TextField
             id="booking-date"
             type="date"
             label="Appointment Date"
+            min={getLocalToday()}
             value={selectedDate}
-            onChange={(e) => {
-              setSelectedDate(e.target.value);
-              if (bookingError) setBookingError('');
-            }}
+            onChange={(e) => handleDateChange(e.target.value)}
           />
 
+          {/* Rule 2: Show ONLY available timings from Supabase */}
           <div className="booking-group">
-            <span className="booking-group__label label-md">Time Slot</span>
-            <div className="option-pills">
-              {TIME_SLOTS.map((slot) => (
-                <Button
-                  key={slot}
-                  size="xs"
-                  variant={selectedTime === slot ? 'primary' : 'outline'}
-                  onClick={() => setSelectedTime(slot)}
-                >
-                  {slot}
-                </Button>
-              ))}
-            </div>
+            <span className="booking-group__label label-md">Available Timings</span>
+            {loadingSlots ? (
+              <p className="body-sm">Checking available timings...</p>
+            ) : availableSlots.length === 0 ? (
+              <p className="body-sm booking-form__error">
+                No available timings on this date. Please choose another date.
+              </p>
+            ) : (
+              <div className="option-pills">
+                {availableSlots.map((slot) => {
+                  const isSelected = selectedSlot?.start_time === slot.start_time;
+                  return (
+                    <Button
+                      key={slot.start_time}
+                      size="xs"
+                      variant={isSelected ? 'primary' : 'outline'}
+                      onClick={() => setSelectedSlot(slot)}
+                    >
+                      {formatTimeLabel(slot.start_time)}
+                    </Button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <TextField
@@ -902,7 +972,7 @@ export default function PatientDashboard() {
       {/* Cancel Appointment Dialog */}
       <Dialog
         open={Boolean(appointmentToCancel)}
-        onClose={() => setAppointmentToCancel(null)}
+        onClose={() => !cancelling && setAppointmentToCancel(null)}
         icon={<i className="fa-solid fa-triangle-exclamation" aria-hidden="true" />}
         title="Cancel Appointment?"
         supportingText={
@@ -913,8 +983,9 @@ export default function PatientDashboard() {
             : ''
         }
         cancelLabel="Keep Appointment"
-        confirmLabel="Yes, Cancel"
+        confirmLabel={cancelling ? 'Cancelling...' : 'Yes, Cancel'}
         onConfirm={handleConfirmCancel}
+        loading={cancelling}
       />
 
       {/* Herbal Refill Dialog */}
