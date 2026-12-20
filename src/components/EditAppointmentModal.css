@@ -1,0 +1,264 @@
+.editappointment-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+  z-index: 50;
+}
+
+.editappointment-modal {
+  width: min(92vw, 540px);
+  background-color: #ffffff;
+  border-radius: 28px;
+  padding: 26px 30px 24px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  box-sizing: border-box;
+}
+
+/* Header */
+.editappointment-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.editappointment-identity {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.editappointment-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background-color: #d6e7da;
+  color: #264d36;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.editappointment-identity-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.editappointment-name {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: #111827;
+  line-height: 1.2;
+}
+
+.editappointment-subtitle {
+  margin: 0;
+  font-size: 14px;
+  color: #4b5563;
+  line-height: 1.4;
+}
+
+.editappointment-icon-close {
+  background: transparent;
+  border: none;
+  color: #374151;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 8px;
+  line-height: 0;
+}
+
+.editappointment-icon-close:hover {
+  background-color: #f3f4f6;
+}
+
+/* Form Fields */
+.editappointment-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.editappointment-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.editappointment-outlined-field {
+  position: relative;
+  margin-top: 4px;
+  border: 1.5px solid #8c9390;
+  border-radius: 12px;
+  padding: 12px 16px;
+  background-color: #ffffff;
+}
+
+.editappointment-outlined-label {
+  position: absolute;
+  top: -9px;
+  left: 12px;
+  padding: 0 6px;
+  background-color: #ffffff;
+  font-size: 12px;
+  font-weight: 500;
+  color: #4b5563;
+}
+
+.editappointment-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.editappointment-text-input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  color: #111827;
+  box-sizing: border-box;
+}
+
+.editappointment-text-input:focus {
+  outline: none;
+}
+
+/* Native select styled like screenshot */
+.editappointment-select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.editappointment-select-input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  color: #111827;
+  padding-right: 28px;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.editappointment-select-input:disabled {
+  color: #9ca3af;
+  cursor: not-allowed;
+}
+
+.editappointment-select-input:focus {
+  outline: none;
+}
+
+.editappointment-select-icon {
+  position: absolute;
+  right: 0;
+  color: #374151;
+  pointer-events: none;
+}
+
+.editappointment-outlined-field:focus-within {
+  border-color: #2f6b4b;
+}
+
+.editappointment-helper-text {
+  margin: 0 0 0 14px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #2f6b4b;
+}
+
+/* Error State */
+.editappointment-outlined-field.is-error {
+  border-color: #b91c1c;
+}
+
+.editappointment-outlined-field.is-error .editappointment-outlined-label {
+  color: #b91c1c;
+}
+
+.editappointment-error-icon {
+  color: #b91c1c;
+  flex-shrink: 0;
+}
+
+.editappointment-error-text {
+  margin: 0 0 0 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #b91c1c;
+}
+
+/* Footer */
+.editappointment-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.editappointment-btn-cancel {
+  background: transparent;
+  border: none;
+  color: #2f6b4b;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 10px 14px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.editappointment-btn-cancel:hover {
+  background-color: #f3f7f4;
+}
+
+.editappointment-btn-confirm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 22px;
+  border: none;
+  border-radius: 14px;
+  background-color: #2c6646;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.editappointment-btn-confirm:hover {
+  background-color: #235338;
+}
+
+@media (max-width: 600px) {
+  .editappointment-modal {
+    padding: 20px 18px;
+    border-radius: 22px;
+    gap: 16px;
+  }
+
+  .editappointment-name {
+    font-size: 21px;
+  }
+}
