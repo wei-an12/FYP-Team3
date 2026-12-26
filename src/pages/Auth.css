@@ -70,10 +70,6 @@
 }
 
 .auth-badge {
-  padding: 4px 12px;
-  border-radius: 999px;
-  background-color: var(--color-secondary-container);
-  color: var(--color-on-secondary-container);
   margin-bottom: 10px;
 }
 
@@ -104,28 +100,6 @@
   width: 100%;
 }
 
-.auth-resend {
-  margin-top: 14px;
-  text-align: center;
-}
-
-.auth-resend__wait {
-  color: var(--color-on-surface-variant);
-}
-
-.auth-text-btn {
-  background: none;
-  border: none;
-  color: var(--color-primary);
-  cursor: pointer;
-  text-decoration: underline;
-}
-
-.auth-text-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 .auth-card__footer {
   margin-top: 28px;
   padding-top: 20px;
@@ -136,13 +110,6 @@
   gap: 8px;
   flex-wrap: wrap;
   color: var(--color-on-surface-variant);
-}
-
-.auth-clinic-phone {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--color-primary);
 }
 
 .auth-staff-link {

@@ -5,6 +5,7 @@ import heroImg1 from '../assets/hero-1.png';
 import heroImg2 from '../assets/hero-2.png';
 import heroImg3 from '../assets/hero-3.png';
 import Button from '../components/Button';
+import Tag from '../components/Tag';
 import './Landing.css';
 
 const NAV_ITEMS = [
@@ -40,7 +41,7 @@ const SERVICES = [
   {
     tag: 'Pain & Stress Relief',
     title: 'Acupuncture Therapy',
-    duration: '60 mins',
+    duration: '30 mins',
     description:
       'Fine, sterile single-use needles placed along key meridians to restore Qi flow, ease chronic tension, and improve sleep.',
   },
@@ -52,32 +53,32 @@ const SERVICES = [
       'Gentle suction therapy that releases deep muscle stiffness, promotes blood circulation, and clears dampness.',
   },
   {
-    tag: 'Internal Balance',
-    title: 'Customized Herbal Prescriptions',
-    duration: 'Tailored Formula',
+    tag: 'Muscle & Tension Relief',
+    title: 'Gua Sha (Scraping) Therapy',
+    duration: '30 mins',
     description:
-      'Pharmacist-dispensed natural herbs—available in convenient concentrated granules or traditional decoction packs.',
+      'Smooth-edged scraping along meridians to loosen tight fascia, support microcirculation, and clear trapped heat and fatigue.',
   },
 ];
 
 const REVIEWS = [
   {
     name: 'Rachel Tan',
-    treatment: 'Acupuncture & Consultation',
+    treatment: 'Acupuncture Therapy',
     quote:
       'The clinic feels so calm the moment you walk in. After three acupuncture sessions for neck tension and poor sleep, I feel noticeably lighter and rested.',
   },
   {
     name: 'Marcus Lim',
-    treatment: 'Cupping & Herbal Prescription',
+    treatment: 'Cupping & Gua Sha Therapy',
     quote:
-      'The physician took time to explain my pulse diagnosis clearly instead of rushing. The customized herbal granules were easy to take and really helped my digestion.',
+      'After weeks of stiff shoulders and fatigue, the combination of vacuum cupping and Gua Sha really loosened up the tight knots. My back felt warm, relaxed, and much lighter right after.',
   },
   {
     name: 'Priya Nair',
-    treatment: 'Personalized Consultation',
+    treatment: 'TCM Pulse & Body Consultation',
     quote:
-      'Booking online was effortless and there was zero waiting time. A wonderful blend of traditional care and a clean, welcoming modern clinic.',
+      'Booking online was effortless and the physician took time to explain my tongue and pulse assessment clearly. A wonderful blend of traditional care and a clean, modern clinic.',
   },
 ];
 
@@ -172,19 +173,20 @@ export default function Landing() {
         {/* Hero Section */}
         <section id="home" className="hero-section">
           <div
-            className="hero-slider"
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
           >
-            <div
-              className="hero-slider__track"
-              style={{ transform: `translateX(-${currentSlide * 100}%)` }}
-            >
-              {HERO_SLIDES.map((slide, index) => (
-                <div key={index} className="hero-slide">
-                  <img src={slide.src} alt={slide.alt} className="hero-slide__img" />
-                </div>
-              ))}
+            <div className="hero-slider">
+              <div
+                className="hero-slider__track"
+                style={{ transform: `translateX(-${currentSlide * 100}%)` }}
+              >
+                {HERO_SLIDES.map((slide, index) => (
+                  <div key={index} className="hero-slide">
+                    <img src={slide.src} alt={slide.alt} className="hero-slide__img" />
+                  </div>
+                ))}
+              </div>
             </div>
 
             {/* 3 Green Pagination Dots */}
@@ -208,7 +210,9 @@ export default function Landing() {
         <section id="services" className="page-section">
           <div className="section-container">
             <div className="section-header">
-              <span className="section-eyebrow label-lg">Holistic Care</span>
+              <Tag color="secondary" size="lg" shape="pill" className="section-eyebrow">
+                Holistic Care
+              </Tag>
               <h2 className="headline-lg section-title">Our TCM Services</h2>
               <p className="body-lg section-subtitle">
                 Time-tested Traditional Chinese Medicine treatments tailored to restore balance,
@@ -220,7 +224,7 @@ export default function Landing() {
               {SERVICES.map((service) => (
                 <article key={service.title} className="service-card">
                   <div className="service-card__top">
-                    <span className="service-card__tag label-md">{service.tag}</span>
+                    <Tag>{service.tag}</Tag>
                     <span className="service-card__duration label-sm">{service.duration}</span>
                   </div>
                   <h3 className="title-lg service-card__title">{service.title}</h3>
@@ -238,7 +242,9 @@ export default function Landing() {
         <section id="reviews" className="page-section page-section--tinted">
           <div className="section-container">
             <div className="section-header">
-              <span className="section-eyebrow label-lg">Patient Stories</span>
+              <Tag color="secondary" size="lg" shape="pill" className="section-eyebrow">
+                Patient Stories
+              </Tag>
               <h2 className="headline-lg section-title">What Our Patients Say</h2>
               <p className="body-lg section-subtitle">
                 Real recovery journeys from patients experiencing personalized, attentive TCM care.
@@ -272,7 +278,9 @@ export default function Landing() {
           <div className="section-container">
             <div className="contact-banner">
               <div className="contact-banner__info">
-                <span className="section-eyebrow label-lg">Visit or Reach Out</span>
+                <Tag color="secondary" size="lg" shape="pill" className="section-eyebrow">
+                  Visit or Reach Out
+                </Tag>
                 <h2 className="headline-lg section-title">Begin Your Healing Journey</h2>
                 <p className="body-lg section-subtitle">
                   Schedule an appointment online in minutes or get in touch with our clinic team
@@ -306,7 +314,7 @@ export default function Landing() {
                 <p className="body-md">
                   Create an account or sign in to start booking.
                 </p>
-                <Button to="/login" variant="text" size="sm">
+                <Button to="/login" variant="filled" color="white" onColor="var(--color-primary)" size="sm">
                   Book Appointment
                 </Button>
               </div>

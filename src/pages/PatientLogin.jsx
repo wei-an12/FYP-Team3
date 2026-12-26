@@ -3,8 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabaseClient';
 import Button from '../components/Button';
 import TextField from '../components/TextField';
-import Dialog from '../components/Dialog';
-import OtpInput from '../components/OtpInput';
+import OtpModal from '../components/OtpModal';
+import Tag from '../components/Tag';
 import clinicLogo from '../assets/logo-horizontal.svg';
 import './Auth.css';
 
@@ -47,7 +47,7 @@ export default function PatientLogin() {
   const [phoneTouched, setPhoneTouched] = useState(false);
   const [phoneApiError, setPhoneApiError] = useState('');
 
-  const [otpDialogOpen, setOtpDialogOpen] = useState(false);
+  const [otpModalOpen, setotpModalOpen] = useState(false);
   const [fullPhone, setFullPhone] = useState('');
   const [otpDigits, setOtpDigits] = useState(EMPTY_OTP);
   const [otpTouched, setOtpTouched] = useState(false);
@@ -105,7 +105,7 @@ export default function PatientLogin() {
     setFullPhone(formatted);
     resetOtpState();
     setResendTimer(60);
-    setOtpDialogOpen(true);
+    setotpModalOpen(true);
   };
 
   const verifyOtpCode = async (codeToVerify) => {
@@ -132,7 +132,7 @@ export default function PatientLogin() {
       return;
     }
 
-    setOtpDialogOpen(false);
+    setotpModalOpen(false);
     navigate('/patient/dashboard');
   };
 
@@ -174,7 +174,7 @@ export default function PatientLogin() {
 
   const handleCloseOtpDialog = () => {
     if (verifyingOtp) return;
-    setOtpDialogOpen(false);
+    setotpModalOpen(false);
     resetOtpState();
   };
 
@@ -195,7 +195,9 @@ export default function PatientLogin() {
               alt="TCM Clinic"
               className="auth-card__logo"
             />
-            <span className="auth-badge label-md">Patient Portal</span>
+            <Tag color="secondary" size="md" shape="pill" className="auth-badge">
+              Patient Portal
+            </Tag>
             <h1 className="headline-sm auth-card__title">Sign In or Register</h1>
             <p className="body-md auth-card__subtitle">
               Enter your mobile number to receive a one-time SMS verification code.
@@ -233,7 +235,7 @@ export default function PatientLogin() {
             <Button
               type="submit"
               size="md"
-              variant="primary"
+              variant="filled"
               className="auth-submit-btn"
               disabled={sendingOtp || !isPhoneValid}
               icon={<i className="fa-solid fa-comment-sms" aria-hidden="true" />}
@@ -252,50 +254,30 @@ export default function PatientLogin() {
         </div>
       </main>
 
-      <Dialog
-        open={otpDialogOpen}
+      <OtpModal
+        open={otpModalOpen}
         onClose={handleCloseOtpDialog}
-        closeOnBackdropClick={false}
-        icon={<i className="fa-solid fa-shield-halved" aria-hidden="true" />}
         title="Verify Your Number"
-        supportingText={`We sent a 6-digit SMS code to ${fullPhone}`}
+        subtitle={
+          <>
+            We sent a 6-digit SMS code to
+            <br />
+            {fullPhone}
+          </>
+        }
+        length={6}
+        value={otpDigits}
+        onChange={handleOtpChange}
+        onBlur={() => setOtpTouched(true)}
+        error={otpState.error}
+        supportingText={otpState.supportingText}
+        resendTimer={resendTimer}
+        onResend={handleResendOtp}
         cancelLabel="Change Number"
         confirmLabel={verifyingOtp ? 'Verifying...' : 'Verify & Continue'}
-        confirmIcon={<i className="fa-solid fa-check" aria-hidden="true" />}
         onConfirm={handleVerifyOtp}
         loading={verifyingOtp}
-      >
-        <form onSubmit={handleVerifyOtp} noValidate>
-          <OtpInput
-            length={6}
-            value={otpDigits}
-            onChange={handleOtpChange}
-            onBlur={() => setOtpTouched(true)}
-            error={otpState.error}
-            supportingText={otpState.supportingText}
-            disabled={verifyingOtp}
-            autoFocus
-          />
-          <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
-        </form>
-
-        <div className="auth-resend">
-          {resendTimer > 0 ? (
-            <span className="body-sm auth-resend__wait">
-              Resend code in {resendTimer}s
-            </span>
-          ) : (
-            <button
-              type="button"
-              onClick={handleResendOtp}
-              className="auth-text-btn label-lg"
-              disabled={verifyingOtp}
-            >
-              Resend SMS Code
-            </button>
-          )}
-        </div>
-      </Dialog>
+      />
     </div>
   );
 }
