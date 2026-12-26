@@ -6,6 +6,7 @@ import heroImg2 from '../assets/hero-2.png';
 import heroImg3 from '../assets/hero-3.png';
 import Button from '../components/Button';
 import Tag from '../components/Tag';
+import { fetchActiveServices } from '../api/services';
 import './Landing.css';
 
 const NAV_ITEMS = [
@@ -27,37 +28,6 @@ const HERO_SLIDES = [
   {
     src: heroImg3,
     alt: 'First Trail Image',
-  },
-];
-
-const SERVICES = [
-  {
-    tag: 'Holistic Diagnosis',
-    title: 'TCM Pulse & Body Consultation',
-    duration: '30 mins',
-    description:
-      'Comprehensive tongue, pulse, and constitution assessment to uncover root imbalances and build a tailored care plan.',
-  },
-  {
-    tag: 'Pain & Stress Relief',
-    title: 'Acupuncture Therapy',
-    duration: '30 mins',
-    description:
-      'Fine, sterile single-use needles placed along key meridians to restore Qi flow, ease chronic tension, and improve sleep.',
-  },
-  {
-    tag: 'Circulation & Detox',
-    title: 'Fire & Vacuum Cupping',
-    duration: '30 mins',
-    description:
-      'Gentle suction therapy that releases deep muscle stiffness, promotes blood circulation, and clears dampness.',
-  },
-  {
-    tag: 'Muscle & Tension Relief',
-    title: 'Gua Sha (Scraping) Therapy',
-    duration: '30 mins',
-    description:
-      'Smooth-edged scraping along meridians to loosen tight fascia, support microcirculation, and clear trapped heat and fatigue.',
   },
 ];
 
@@ -124,6 +94,36 @@ export default function Landing() {
     sections.forEach((section) => observer.observe(section));
     return () => observer.disconnect();
   }, []);
+
+  const [services, setServices] = useState([]);
+  const [servicesLoading, setServicesLoading] = useState(true);
+  const [servicesError, setServicesError] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadServices() {
+      setServicesLoading(true);
+      setServicesError('');
+
+      try {
+        const data = await fetchActiveServices();
+        if (isMounted) setServices(data);
+      } catch (err) {
+        if (isMounted) {
+          setServicesError(err.message || 'Could not load clinic services.');
+        }
+      } finally {
+        if (isMounted) setServicesLoading(false);
+      }
+    }
+
+    loadServices();
+    return () => {
+      isMounted = false;
+    };
+  }, [retryCount]);
 
   return (
     <div className="landing-page">
@@ -220,21 +220,42 @@ export default function Landing() {
               </p>
             </div>
 
-            <div className="services-grid">
-              {SERVICES.map((service) => (
-                <article key={service.title} className="service-card">
-                  <div className="service-card__top">
-                    <Tag>{service.tag}</Tag>
-                    <span className="service-card__duration label-sm">{service.duration}</span>
-                  </div>
-                  <h3 className="title-lg service-card__title">{service.title}</h3>
-                  <p className="body-md service-card__desc">{service.description}</p>
-                  <Link to="/login" className="service-card__link label-lg">
-                    Book Session →
-                  </Link>
-                </article>
-              ))}
-            </div>
+            {servicesLoading ? (
+              <p className="body-md services-status">Loading services...</p>
+            ) : servicesError ? (
+              <div className="services-status">
+                <p className="body-md">{servicesError}</p>
+                <Button
+                  variant="outlined"
+                  size="sm"
+                  onClick={() => setRetryCount((prev) => prev + 1)}
+                >
+                  Try Again
+                </Button>
+              </div>
+            ) : services.length === 0 ? (
+              <p className="body-md services-status">
+                No services are currently available.
+              </p>
+            ) : (
+              <div className="services-grid">
+                {services.map((service) => (
+                  <article key={service.id} className="service-card">
+                    <div className="service-card__top">
+                      <Tag>{service.tag}</Tag>
+                      <span className="service-card__duration label-sm">
+                        {service.duration}
+                      </span>
+                    </div>
+                    <h3 className="title-lg service-card__title">{service.name}</h3>
+                    <p className="body-md service-card__desc">{service.description}</p>
+                    <Link to="/login" className="service-card__link label-lg">
+                      Book Session →
+                    </Link>
+                  </article>
+                ))}
+              </div>
+            )}
           </div>
         </section>
 

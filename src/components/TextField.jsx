@@ -4,6 +4,7 @@ import './TextField.css';
 export default function TextField({
   id,
   label,
+  placeholder,
   value,
   defaultValue,
   onChange,
@@ -30,7 +31,8 @@ export default function TextField({
 
   const currentValue = value !== undefined ? value : internalValue;
   const isFilled = String(currentValue).length > 0;
-  const isFloating = isFocused || isFilled;
+  const hasPlaceholder = Boolean(placeholder);
+  const isFloating = isFocused || isFilled || hasPlaceholder;
   const hasError = Boolean(error);
 
   const helperMessage =
@@ -62,6 +64,7 @@ export default function TextField({
 
   const wrapperClasses = [
     'text-field',
+    label && 'has-label',
     isFocused && 'is-focused',
     isFilled && 'is-filled',
     isFloating && 'is-floating',
@@ -89,6 +92,7 @@ export default function TextField({
           id={inputId}
           type={type}
           inputMode={inputMode}
+          placeholder={placeholder}
           value={currentValue}
           onChange={handleChange}
           onFocus={handleFocus}

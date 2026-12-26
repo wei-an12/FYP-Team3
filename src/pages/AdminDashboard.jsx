@@ -2,9 +2,19 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getDashboardByRole, normalizeStaffRole } from '../lib/staffRoutes';
 import { supabase } from '../lib/supabaseClient';
+import {
+  WORKLOAD_BASELINE_MAX,
+  fetchAdminDashboardSummary,
+  fetchCurrentAdminProfile,
+  fetchWeeklyAppointmentCounts,
+  getMondayIndex,
+  getWeekBounds,
+  createStaffAccount,
+} from '../api/adminDashboard';
 import Sidebar from '../components/Sidebar';
 import Button from '../components/Button';
-import TextField from '../components/TextField';
+import Tag from '../components/Tag';
+import NewStaffModal from '../components/NewStaffModal';
 import './AdminDashboard.css';
 
 const ADMIN_NAV_ITEMS = [
@@ -32,24 +42,20 @@ const ADMIN_NAV_ITEMS = [
 
 const WEEKDAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const CALENDAR_HEADERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-
-const FALLBACK_WEEKLY_COUNTS = [30, 15, 8, 13, 17, 10, 20];
-const FALLBACK_WORKLOAD = [
-  { id: 'doc-1', name: 'Dr. Kee', count: 5, max: 8 },
-  { id: 'doc-2', name: 'Dr. Yong', count: 4, max: 8 },
-  { id: 'doc-3', name: 'Dr. Choo', count: 4, max: 8 },
-];
-
-function getMondayIndex(date) {
-  // Convert JS getDay() (0=Sun..6=Sat) to Mon=0..Sun=6
-  return (date.getDay() + 6) % 7;
-}
+const EMPTY_WEEKLY_COUNTS = [0, 0, 0, 0, 0, 0, 0];
 
 function formatSelectedHeader(date) {
   const month = date.toLocaleDateString('en-US', { month: 'short' });
   const day = date.getDate();
   const weekday = date.toLocaleDateString('en-US', { weekday: 'long' });
   return `${month} ${day}, ${weekday}`;
+}
+
+function formatMonthYear(date) {
+  return date.toLocaleDateString('en-US', {
+    month: 'long',
+    year: 'numeric',
+  });
 }
 
 function buildMonthGrid(viewYear, viewMonth) {
@@ -59,7 +65,6 @@ function buildMonthGrid(viewYear, viewMonth) {
 
   const cells = [];
 
-  // Leading days from previous month
   for (let i = firstDayOfMonth - 1; i >= 0; i--) {
     cells.push({
       date: new Date(viewYear, viewMonth - 1, daysInPrevMonth - i),
@@ -67,7 +72,6 @@ function buildMonthGrid(viewYear, viewMonth) {
     });
   }
 
-  // Current month days
   for (let day = 1; day <= daysInMonth; day++) {
     cells.push({
       date: new Date(viewYear, viewMonth, day),
@@ -75,7 +79,6 @@ function buildMonthGrid(viewYear, viewMonth) {
     });
   }
 
-  // Trailing days to complete 5 or 6 full rows
   const totalCells = cells.length <= 35 ? 35 : 42;
   let nextDay = 1;
   while (cells.length < totalCells) {
@@ -100,16 +103,24 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('dashboard');
 
-  // Admin & KPI Metrics
+  // Auth & Dashboard Data
+  const [isAuthorized, setIsAuthorized] = useState(false);
   const [adminName, setAdminName] = useState('Admin');
   const [stats, setStats] = useState({
-    totalPatients: 113,
-    totalStaffs: 4,
-    todayAppointments: 13,
-    cancelledAppointments: 2,
+    totalPatients: 0,
+    totalStaffs: 0,
+    todayAppointments: 0,
+    cancelledAppointments: 0,
   });
-  const [weeklyCounts, setWeeklyCounts] = useState(FALLBACK_WEEKLY_COUNTS);
-  const [docWorkload, setDocWorkload] = useState(FALLBACK_WORKLOAD);
+  const [docWorkload, setDocWorkload] = useState([]);
+  const [summaryLoading, setSummaryLoading] = useState(true);
+  const [summaryError, setSummaryError] = useState('');
+
+  const [weeklyCounts, setWeeklyCounts] = useState(EMPTY_WEEKLY_COUNTS);
+  const [weeklyLoading, setWeeklyLoading] = useState(true);
+  const [weeklyError, setWeeklyError] = useState('');
+
+  const [retryCount, setRetryCount] = useState(0);
 
   // Calendar State
   const [selectedDate, setSelectedDate] = useState(() => new Date());
@@ -119,152 +130,120 @@ export default function AdminDashboard() {
   });
 
   const selectedDayIndex = getMondayIndex(selectedDate);
+  const { weekStart, weekEnd } = useMemo(
+    () => getWeekBounds(selectedDate),
+    [selectedDate]
+  );
 
-  // Load admin name and live metrics from Supabase (keeps wireframe defaults if empty)
+  // New Staff Modal State
+  const [newStaffOpen, setNewStaffOpen] = useState(false);
+
+  const handleCreateStaff = async (payload) => {
+    await createStaffAccount(payload);
+    setNewStaffOpen(false);
+    setRetryCount((prev) => prev + 1);
+  };
+
+  // 1. Verify active admin session, then load KPI metrics & physician workload
   useEffect(() => {
     let isMounted = true;
 
-    async function loadDashboardData() {
-      const {
-        data: { user },
-        } = await supabase.auth.getUser();
+    async function loadSummary() {
+      setSummaryLoading(true);
+      setSummaryError('');
 
-        if (!user) {
-        if (isMounted) navigate('/staff/login', { replace: true });
-        return;
-        }
-
-        const { data: profile } = await supabase
-        .from('staff_profile')
-        .select('full_name, email, role, is_active')
-        .eq('id', user.id)
-        .maybeSingle();
-
+      try {
+        const { user, profile } = await fetchCurrentAdminProfile();
         if (!isMounted) return;
 
+        if (!user) {
+          navigate('/staff/login', { replace: true });
+          return;
+        }
+
         if (!profile || !profile.is_active) {
-        sessionStorage.removeItem('staff_otp_verified');
-        sessionStorage.removeItem('staff_role');
-        await supabase.auth.signOut();
-        navigate('/staff/login', { replace: true });
-        return;
+          sessionStorage.removeItem('staff_otp_verified');
+          sessionStorage.removeItem('staff_role');
+          await supabase.auth.signOut();
+          navigate('/staff/login', { replace: true });
+          return;
         }
 
         const currentRole = normalizeStaffRole(profile.role);
         if (currentRole !== 'admin') {
-        navigate(getDashboardByRole(currentRole) || '/staff/login', {
+          navigate(getDashboardByRole(currentRole) || '/staff/login', {
             replace: true,
-        });
-        return;
+          });
+          return;
         }
 
         const fallbackName = profile.email?.split('@')[0] || 'Admin';
         setAdminName(profile.full_name?.trim() || fallbackName);
+        setIsAuthorized(true);
 
-      const [patientsRes, staffsRes, appointmentsRes] = await Promise.all([
-        supabase
-          .from('patient_profile')
-          .select('id', { count: 'exact', head: true }),
-        supabase
-          .from('staff_profile')
-          .select('id, full_name, role, is_active')
-          .eq('is_active', true),
-        supabase
-          .from('appointments')
-          .select('id, appointment_date, status, staff_id'),
-      ]);
+        const summary = await fetchAdminDashboardSummary();
+        if (!isMounted) return;
 
-      if (!isMounted) return;
-
-      const todayIso = new Date().toISOString().slice(0, 10);
-      const appointments = appointmentsRes.data || [];
-      const activeStaffs = staffsRes.data || [];
-
-      const todayCount = appointments.filter(
-        (apt) => apt.appointment_date === todayIso && apt.status !== 'cancelled'
-      ).length;
-
-      const cancelledCount = appointments.filter(
-        (apt) => apt.status === 'cancelled'
-      ).length;
-
-      setStats((prev) => ({
-        totalPatients:
-          typeof patientsRes.count === 'number' && patientsRes.count > 0
-            ? patientsRes.count
-            : prev.totalPatients,
-        totalStaffs:
-          activeStaffs.length > 0 ? activeStaffs.length : prev.totalStaffs,
-        todayAppointments:
-          appointments.length > 0 ? todayCount : prev.todayAppointments,
-        cancelledAppointments:
-          appointments.length > 0 ? cancelledCount : prev.cancelledAppointments,
-      }));
-
-      // Populate weekly overview if appointment records exist
-      if (appointments.length > 0) {
-        const counts = [0, 0, 0, 0, 0, 0, 0];
-        appointments.forEach((apt) => {
-          if (!apt.appointment_date || apt.status === 'cancelled') return;
-          const d = new Date(`${apt.appointment_date}T00:00:00`);
-          if (!Number.isNaN(d.getTime())) {
-            counts[getMondayIndex(d)] += 1;
-          }
-        });
-        if (counts.some((n) => n > 0)) {
-          setWeeklyCounts(counts);
+        setStats(summary.stats);
+        setDocWorkload(summary.docWorkload);
+      } catch (err) {
+        if (isMounted) {
+          setSummaryError(err.message || 'Could not load dashboard metrics.');
         }
-      }
-
-      // Populate physician workload if physicians exist in staff_profile
-      const physicians = activeStaffs.filter(
-        (s) => !s.role || s.role.toLowerCase() === 'physician'
-      );
-      if (physicians.length > 0 && appointments.length > 0) {
-        const workload = physicians.map((doc) => {
-          const count = appointments.filter(
-            (apt) =>
-              apt.staff_id === doc.id &&
-              apt.appointment_date === todayIso &&
-              apt.status !== 'cancelled'
-          ).length;
-          return {
-            id: doc.id,
-            name: doc.full_name || 'Physician',
-            count,
-            max: 8,
-          };
-        });
-        setDocWorkload(workload);
+      } finally {
+        if (isMounted) setSummaryLoading(false);
       }
     }
 
-    loadDashboardData();
+    loadSummary();
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [navigate, retryCount]);
 
-  // Compute dynamic Y-axis ticks (0, 10, 20, 30, 40...)
+  // 2. Load weekly appointment counts only when the selected week changes
+  useEffect(() => {
+    if (!isAuthorized) return;
+    let isMounted = true;
+
+    async function loadWeek() {
+      setWeeklyLoading(true);
+      setWeeklyError('');
+
+      try {
+        const counts = await fetchWeeklyAppointmentCounts(weekStart, weekEnd);
+        if (isMounted) setWeeklyCounts(counts);
+      } catch (err) {
+        if (isMounted) {
+          setWeeklyError(err.message || 'Could not load weekly overview.');
+        }
+      } finally {
+        if (isMounted) setWeeklyLoading(false);
+      }
+    }
+
+    loadWeek();
+    return () => {
+      isMounted = false;
+    };
+  }, [isAuthorized, weekStart, weekEnd, retryCount]);
+
   const chartMax = useMemo(() => {
     const highest = Math.max(...weeklyCounts, 30);
     return Math.ceil(highest / 10) * 10;
   }, [weeklyCounts]);
 
   const yAxisTicks = useMemo(() => {
+    const step = chartMax > 60 ? 20 : 10;
     const ticks = [];
-    for (let v = chartMax; v >= 0; v -= 10) {
+    for (let v = chartMax; v >= 0; v -= step) {
       ticks.push(v);
     }
     return ticks;
   }, [chartMax]);
 
   const calendarCells = useMemo(
-    () =>
-      buildMonthGrid(
-        calendarMonth.getFullYear(),
-        calendarMonth.getMonth()
-      ),
+    () => buildMonthGrid(calendarMonth.getFullYear(), calendarMonth.getMonth()),
     [calendarMonth]
   );
 
@@ -273,7 +252,7 @@ export default function AdminDashboard() {
     sessionStorage.removeItem('staff_role');
     await supabase.auth.signOut();
     navigate('/staff/login', { replace: true });
-    };
+  };
 
   const handlePrevMonth = () => {
     setCalendarMonth(
@@ -293,70 +272,16 @@ export default function AdminDashboard() {
   };
 
   const handleSelectWeekdayBar = (mondayIdx) => {
-    const currentIdx = getMondayIndex(selectedDate);
-    const diff = mondayIdx - currentIdx;
-    const nextDate = new Date(selectedDate);
-    nextDate.setDate(selectedDate.getDate() + diff);
+    const diff = mondayIdx - getMondayIndex(selectedDate);
+    const nextDate = new Date(
+      selectedDate.getFullYear(),
+      selectedDate.getMonth(),
+      selectedDate.getDate() + diff
+    );
     handleSelectCalendarDate(nextDate);
   };
 
-  const handleOpenNewStaff = () => {
-    setStaffForm({
-      fullName: '',
-      email: '',
-      phone: '',
-      role: 'physician',
-    });
-    setStaffFormError('');
-    setNewStaffOpen(true);
-  };
-
-  const handleCreateStaff = async (e) => {
-    e?.preventDefault?.();
-    setStaffFormError('');
-
-    const trimmedName = staffForm.fullName.trim();
-    const trimmedEmail = staffForm.email.trim().toLowerCase();
-    const phoneDigits = staffForm.phone.replace(/\D/g, '');
-
-    if (!trimmedName) {
-      setStaffFormError('Full name is required.');
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      setStaffFormError('Please enter a valid clinic email address.');
-      return;
-    }
-    if (!/^[89]\d{7}$/.test(phoneDigits)) {
-      setStaffFormError('Enter an 8-digit Singapore mobile number starting with 8 or 9.');
-      return;
-    }
-
-    setSavingStaff(true);
-
-    // Note: Creating a Supabase Auth user with password requires an Edge Function
-    // using the service_role key; here we show clear validation & feedback.
-    const { error } = await supabase.from('staff_invites').insert({
-      full_name: trimmedName,
-      email: trimmedEmail,
-      phone: `+65${phoneDigits}`,
-      role: staffForm.role,
-    });
-
-    setSavingStaff(false);
-
-    if (error) {
-      setStaffFormError(
-        error.code === '42P01'
-          ? 'Connect your Supabase staff invite Edge Function or table to save new accounts.'
-          : error.message
-      );
-      return;
-    }
-
-    setStats((prev) => ({ ...prev, totalStaffs: prev.totalStaffs + 1 }));
-    setNewStaffOpen(false);
-  };
+  const renderStatValue = (value) => (summaryLoading ? '—' : value);
 
   return (
     <div className="admin-layout">
@@ -378,11 +303,22 @@ export default function AdminDashboard() {
               </p>
             </header>
 
+            {summaryError && (
+              <div className="admin-error-banner" role="alert">
+                <span className="body-md">{summaryError}</span>
+                <Button
+                  size="sm"
+                  variant="outlined"
+                  color="error"
+                  onClick={() => setRetryCount((prev) => prev + 1)}
+                >
+                  Try Again
+                </Button>
+              </div>
+            )}
+
             {/* Top Row: 4 KPI Stat Cards */}
-            <section
-              className="admin-kpis"
-              aria-label="Clinic summary metrics"
-            >
+            <section className="admin-kpis" aria-label="Clinic summary metrics">
               <article className="kpi-card">
                 <div className="kpi-card__icon" aria-hidden="true">
                   <i className="fa-solid fa-user-injured" />
@@ -390,7 +326,7 @@ export default function AdminDashboard() {
                 <div className="kpi-card__meta">
                   <span className="body-sm kpi-card__label">Total Patients</span>
                   <span className="headline-sm kpi-card__value">
-                    {stats.totalPatients}
+                    {renderStatValue(stats.totalPatients)}
                   </span>
                 </div>
               </article>
@@ -402,7 +338,7 @@ export default function AdminDashboard() {
                 <div className="kpi-card__meta">
                   <span className="body-sm kpi-card__label">Total Staffs</span>
                   <span className="headline-sm kpi-card__value">
-                    {stats.totalStaffs}
+                    {renderStatValue(stats.totalStaffs)}
                   </span>
                 </div>
               </article>
@@ -416,7 +352,7 @@ export default function AdminDashboard() {
                     Today&apos;s Appointments
                   </span>
                   <span className="headline-sm kpi-card__value">
-                    {stats.todayAppointments}
+                    {renderStatValue(stats.todayAppointments)}
                   </span>
                 </div>
               </article>
@@ -426,14 +362,16 @@ export default function AdminDashboard() {
                   className="kpi-card__icon kpi-card__icon--error"
                   aria-hidden="true"
                 >
-                  <i className="fa-solid fa-xmark" />
+                  <span className="kpi-card__error-dot">
+                    <i className="fa-solid fa-xmark" />
+                  </span>
                 </div>
                 <div className="kpi-card__meta">
                   <span className="body-sm kpi-card__label">
                     Cancelled Appointments
                   </span>
                   <span className="headline-sm kpi-card__value">
-                    {stats.cancelledAppointments}
+                    {renderStatValue(stats.cancelledAppointments)}
                   </span>
                 </div>
               </article>
@@ -443,7 +381,6 @@ export default function AdminDashboard() {
             <div className="admin-grid">
               {/* Left Column: Appointment Overview + Doc Workload */}
               <div className="admin-grid__left">
-                {/* Appointment Overview Bar Chart */}
                 <section
                   className="admin-card"
                   aria-labelledby="appointment-overview-heading"
@@ -455,76 +392,93 @@ export default function AdminDashboard() {
                     >
                       Appointment Overview
                     </h2>
-                    <span className="label-md admin-card__badge">
+                    <Tag color="secondary" size="md" shape="pill">
                       Weekly Volume
-                    </span>
+                    </Tag>
                   </div>
 
-                  <div className="overview-chart">
-                    {/* Y-Axis Labels */}
-                    <div className="overview-chart__yaxis" aria-hidden="true">
-                      {yAxisTicks.map((tick) => (
-                        <span
-                          key={tick}
-                          className="label-sm overview-chart__ytick"
-                        >
-                          {tick}
-                        </span>
-                      ))}
-                    </div>
-
-                    {/* Plot Area with Horizontal Gridlines + Bars */}
-                    <div className="overview-chart__plot">
-                      <div
-                        className="overview-chart__gridlines"
-                        aria-hidden="true"
+                  {weeklyError ? (
+                    <div className="admin-state-block" role="alert">
+                      <p className="body-md admin-state-text">{weeklyError}</p>
+                      <Button
+                        size="sm"
+                        variant="outlined"
+                        onClick={() => setRetryCount((prev) => prev + 1)}
                       >
+                        Try Again
+                      </Button>
+                    </div>
+                  ) : (
+                    <div
+                      className={`overview-chart ${
+                        weeklyLoading ? 'is-loading' : ''
+                      }`}
+                      aria-label={`Weekly appointments from ${weekStart} to ${weekEnd}`}
+                    >
+                      <div className="overview-chart__yaxis" aria-hidden="true">
                         {yAxisTicks.map((tick) => (
-                          <div
+                          <span
                             key={tick}
-                            className="overview-chart__gridline"
-                          />
+                            className="label-sm overview-chart__ytick"
+                          >
+                            {tick}
+                          </span>
                         ))}
                       </div>
 
-                      <div className="overview-chart__bars">
-                        {WEEKDAY_LABELS.map((dayLabel, idx) => {
-                          const count = weeklyCounts[idx] ?? 0;
-                          const heightPct = Math.min(
-                            100,
-                            Math.round((count / chartMax) * 100)
-                          );
-                          const isSelectedDay = idx === selectedDayIndex;
+                      <div className="overview-chart__plot">
+                        <div
+                          className="overview-chart__gridlines"
+                          aria-hidden="true"
+                        >
+                          {yAxisTicks.map((tick) => (
+                            <div
+                              key={tick}
+                              className="overview-chart__gridline"
+                            />
+                          ))}
+                        </div>
 
-                          return (
-                            <button
-                              key={dayLabel}
-                              type="button"
-                              onClick={() => handleSelectWeekdayBar(idx)}
-                              aria-pressed={isSelectedDay}
-                              aria-label={`${dayLabel}: ${count} appointments`}
-                              className={`overview-bar-col ${
-                                isSelectedDay ? 'is-selected' : ''
-                              }`}
-                            >
-                              <div className="overview-bar-col__track">
-                                <span className="label-md overview-bar-col__count">
-                                  {count}
+                        <div className="overview-chart__bars">
+                          {WEEKDAY_LABELS.map((dayLabel, idx) => {
+                            const count = weeklyCounts[idx] ?? 0;
+                            const heightPct = Math.min(
+                              100,
+                              (count / chartMax) * 100
+                            );
+                            const isSelectedDay = idx === selectedDayIndex;
+
+                            return (
+                              <button
+                                key={dayLabel}
+                                type="button"
+                                onClick={() => handleSelectWeekdayBar(idx)}
+                                aria-pressed={isSelectedDay}
+                                aria-label={`${dayLabel}: ${count} appointments`}
+                                className={`overview-bar-col ${
+                                  isSelectedDay ? 'is-selected' : ''
+                                }`}
+                              >
+                                <div className="overview-bar-col__track">
+                                  <div
+                                    className="overview-bar-col__fill"
+                                    style={{ height: `${heightPct}%` }}
+                                  >
+                                    <span className="label-sm overview-bar-col__count">
+                                      {count}
+                                    </span>
+                                  </div>
+                                </div>
+                                <span className="label-md overview-bar-col__day">
+                                  {dayLabel}
                                 </span>
-                                <div
-                                  className="overview-bar-col__fill"
-                                  style={{ height: `${heightPct}%` }}
-                                />
-                              </div>
-                              <span className="label-md overview-bar-col__day">
-                                {dayLabel}
-                              </span>
-                            </button>
-                          );
-                        })}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
                     </div>
-                  </div>
+                  )}
                 </section>
 
                 {/* Doc Workload Card */}
@@ -545,46 +499,56 @@ export default function AdminDashboard() {
                       <span>Today&apos;s Appointment</span>
                     </div>
 
-                    <div className="workload-table__body">
-                      {docWorkload.map((doc) => {
-                        const fillPct = Math.min(
-                          100,
-                          Math.round((doc.count / (doc.max || 8)) * 100)
-                        );
-                        return (
-                          <div key={doc.id} className="workload-row">
-                            <span className="body-md workload-row__name">
-                              {doc.name}
-                            </span>
+                    {summaryLoading ? (
+                      <p className="body-md admin-state-text">
+                        Loading workload...
+                      </p>
+                    ) : docWorkload.length === 0 ? (
+                      <p className="body-md admin-state-text">
+                        No active physicians found.
+                      </p>
+                    ) : (
+                      <div className="workload-table__body">
+                        {docWorkload.map((doc) => {
+                          const maxVal = doc.max || WORKLOAD_BASELINE_MAX;
+                          const fillPct = Math.min(
+                            100,
+                            Math.round((doc.count / maxVal) * 100)
+                          );
+                          return (
+                            <div key={doc.id} className="workload-row">
+                              <span className="body-md workload-row__name">
+                                {doc.name}
+                              </span>
 
-                            <div
-                              className="workload-row__track"
-                              role="progressbar"
-                              aria-valuenow={doc.count}
-                              aria-valuemin={0}
-                              aria-valuemax={doc.max || 8}
-                              aria-label={`${doc.name} workload: ${doc.count} appointments`}
-                            >
                               <div
-                                className="workload-row__fill"
-                                style={{ width: `${fillPct}%` }}
-                              />
-                            </div>
+                                className="workload-row__track"
+                                role="progressbar"
+                                aria-valuenow={doc.count}
+                                aria-valuemin={0}
+                                aria-valuemax={maxVal}
+                                aria-label={`${doc.name} workload: ${doc.count} appointments`}
+                              >
+                                <div
+                                  className="workload-row__fill"
+                                  style={{ width: `${fillPct}%` }}
+                                />
+                              </div>
 
-                            <span className="label-lg workload-row__count">
-                              {doc.count}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
+                              <span className="label-lg workload-row__count">
+                                {doc.count}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 </section>
               </div>
 
               {/* Right Column: Quick Actions + Calendar */}
               <div className="admin-grid__right">
-                {/* Quick Actions */}
                 <section
                   className="admin-card"
                   aria-labelledby="quick-actions-heading"
@@ -599,19 +563,21 @@ export default function AdminDashboard() {
                   <div className="quick-actions">
                     <button
                       type="button"
-                      onClick={handleOpenNewStaff}
+                      onClick={() => setNewStaffOpen(true)}
                       className="quick-action-tile"
                     >
-                      <span
-                        className="quick-action-tile__icon"
-                        aria-hidden="true"
-                      >
+                      <span className="quick-action-tile__icon" aria-hidden="true">
                         <i className="fa-solid fa-user-plus" />
                       </span>
-                      <span className="label-lg quick-action-tile__label">
-                        New Staff
-                      </span>
+                      <span className="label-lg quick-action-tile__label">New Staff</span>
                     </button>
+
+                    {/* Render at the bottom of AdminDashboard */}
+                    <NewStaffModal
+                      open={newStaffOpen}
+                      onClose={() => setNewStaffOpen(false)}
+                      onSubmit={handleCreateStaff}
+                    />
                   </div>
                 </section>
 
@@ -621,9 +587,14 @@ export default function AdminDashboard() {
                   aria-label="Appointment calendar"
                 >
                   <div className="mini-calendar__header">
-                    <span className="title-md mini-calendar__selected-label">
-                      {formatSelectedHeader(selectedDate)}
-                    </span>
+                    <div className="mini-calendar__headings">
+                      <span className="label-md mini-calendar__selected-label">
+                        {formatSelectedHeader(selectedDate)}
+                      </span>
+                      <span className="title-md mini-calendar__month-label">
+                        {formatMonthYear(calendarMonth)}
+                      </span>
+                    </div>
 
                     <div className="mini-calendar__nav">
                       <button
@@ -707,7 +678,7 @@ export default function AdminDashboard() {
               <div style={{ marginTop: '16px' }}>
                 <Button
                   size="sm"
-                  variant="outline"
+                  variant="outlined"
                   onClick={() => setActiveTab('dashboard')}
                 >
                   Back to Dashboard

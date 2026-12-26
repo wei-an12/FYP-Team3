@@ -212,6 +212,7 @@ export default function PatientLogin() {
                 label="Mobile Number"
                 inputMode="numeric"
                 autoComplete="tel-national"
+                placeholder="9123 4567"
                 value={phoneInput}
                 onChange={handlePhoneChange}
                 onBlur={() => setPhoneTouched(true)}
