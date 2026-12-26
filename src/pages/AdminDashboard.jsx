@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { getDashboardByRole, normalizeStaffRole } from '../lib/staffRoutes';
 import { supabase } from '../lib/supabaseClient';
 import Sidebar from '../components/Sidebar';
-import Dialog from '../components/Dialog';
 import Button from '../components/Button';
 import TextField from '../components/TextField';
 import './AdminDashboard.css';
@@ -118,17 +117,6 @@ export default function AdminDashboard() {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
   });
-
-  // New Staff Quick-Action Dialog State
-  const [newStaffOpen, setNewStaffOpen] = useState(false);
-  const [staffForm, setStaffForm] = useState({
-    fullName: '',
-    email: '',
-    phone: '',
-    role: 'physician',
-  });
-  const [staffFormError, setStaffFormError] = useState('');
-  const [savingStaff, setSavingStaff] = useState(false);
 
   const selectedDayIndex = getMondayIndex(selectedDate);
 
@@ -729,86 +717,6 @@ export default function AdminDashboard() {
           </div>
         )}
       </main>
-
-      {/* New Staff Dialog */}
-      <Dialog
-        open={newStaffOpen}
-        onClose={() => !savingStaff && setNewStaffOpen(false)}
-        icon={<i className="fa-solid fa-user-plus" aria-hidden="true" />}
-        title="Add New Staff"
-        supportingText="Create a clinic staff profile for physician or receptionist access."
-        cancelLabel="Cancel"
-        confirmLabel={savingStaff ? 'Saving...' : 'Add Staff'}
-        confirmIcon={<i className="fa-solid fa-check" aria-hidden="true" />}
-        onConfirm={handleCreateStaff}
-        loading={savingStaff}
-      >
-        <form onSubmit={handleCreateStaff} className="new-staff-form" noValidate>
-          <TextField
-            id="new-staff-name"
-            label="Full Name"
-            value={staffForm.fullName}
-            onChange={(e) =>
-              setStaffForm((prev) => ({ ...prev, fullName: e.target.value }))
-            }
-            bg="var(--color-surface-container-high)"
-            disabled={savingStaff}
-            required
-          />
-
-          <TextField
-            id="new-staff-email"
-            type="email"
-            label="Clinic Email"
-            value={staffForm.email}
-            onChange={(e) =>
-              setStaffForm((prev) => ({ ...prev, email: e.target.value }))
-            }
-            bg="var(--color-surface-container-high)"
-            disabled={savingStaff}
-            required
-          />
-
-          <TextField
-            id="new-staff-phone"
-            type="tel"
-            label="Mobile Number"
-            inputMode="numeric"
-            leadingIcon="+65"
-            value={staffForm.phone}
-            onChange={(e) =>
-              setStaffForm((prev) => ({
-                ...prev,
-                phone: e.target.value.replace(/\D/g, '').slice(0, 8),
-              }))
-            }
-            bg="var(--color-surface-container-high)"
-            disabled={savingStaff}
-            required
-          />
-
-          <div className="new-staff-form__roles" role="group" aria-label="Staff role">
-            {['physician', 'receptionist', 'admin'].map((roleOption) => (
-              <button
-                key={roleOption}
-                type="button"
-                onClick={() =>
-                  setStaffForm((prev) => ({ ...prev, role: roleOption }))
-                }
-                className={`role-chip label-md ${
-                  staffForm.role === roleOption ? 'is-active' : ''
-                }`}
-              >
-                {roleOption.charAt(0).toUpperCase() + roleOption.slice(1)}
-              </button>
-            ))}
-          </div>
-
-          {staffFormError && (
-            <p className="body-sm new-staff-form__error">{staffFormError}</p>
-          )}
-        </form>
-      </Dialog>
     </div>
   );
 }

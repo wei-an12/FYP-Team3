@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabaseClient';
 import Sidebar from '../components/Sidebar';
 import Button from '../components/Button';
-import Dialog from '../components/Dialog';
 import TextField from '../components/TextField';
 import {
   getLocalToday,
@@ -122,24 +121,6 @@ export default function PatientDashboard() {
   });
   const [profileSaved, setProfileSaved] = useState(false);
 
-  // Booking / Reschedule Dialog State
-  const [bookingDialogOpen, setBookingDialogOpen] = useState(false);
-  const [editingAppointmentDbId, setEditingAppointmentDbId] = useState(null);
-  const [selectedService, setSelectedService] = useState(SERVICES[0]);
-  const [selectedDate, setSelectedDate] = useState('');
-  const [availableSlots, setAvailableSlots] = useState([]);
-  const [loadingSlots, setLoadingSlots] = useState(false);
-  const [selectedSlot, setSelectedSlot] = useState(null);
-  const [bookingNotes, setBookingNotes] = useState('');
-  const [bookingError, setBookingError] = useState('');
-  const [savingBooking, setSavingBooking] = useState(false);
-
-  // Cancel & Refill Dialog State
-  const [appointmentToCancel, setAppointmentToCancel] = useState(null);
-  const [cancelling, setCancelling] = useState(false);
-  const [refillDialogOpen, setRefillDialogOpen] = useState(false);
-  const [refillRequested, setRefillRequested] = useState(false);
-
   // Load logged-in patient account, blacklist status, and appointments from Supabase
   const loadDashboardData = useCallback(async () => {
     setLoadingAppointments(true);
@@ -215,102 +196,6 @@ export default function PatientDashboard() {
     }
   };
 
-  // Step 1 Gate before opening New Booking Dialog (Rules 1 & 3)
-  const openNewBookingDialog = () => {
-    setDashboardBanner('');
-
-    if (isBlacklisted) {
-      setDashboardBanner(
-        'Your account status is BLACKLISTED. You are prevented from booking appointments.'
-      );
-      return;
-    }
-
-    if (hasActiveAppointment) {
-      setDashboardBanner(
-        'You already have 1 active appointment. Please complete or cancel it before booking another.'
-      );
-      return;
-    }
-
-    const defaultDate = getLocalToday();
-    setEditingAppointmentDbId(null);
-    setSelectedService(SERVICES[0]);
-    setBookingNotes('');
-    setBookingError('');
-    setBookingDialogOpen(true);
-    handleDateChange(defaultDate);
-  };
-
-  const openRescheduleDialog = (apt) => {
-    setDashboardBanner('');
-
-    if (isBlacklisted) {
-      setDashboardBanner(
-        'Your account status is BLACKLISTED. You cannot reschedule appointments.'
-      );
-      return;
-    }
-
-    setEditingAppointmentDbId(apt.dbId);
-    setSelectedService(apt.service);
-    setBookingNotes(apt.notes || '');
-    setBookingError('');
-    setBookingDialogOpen(true);
-    handleDateChange(apt.date);
-  };
-
-  // Step 3: Submit booking / reschedule to Supabase (enforces BLACKLISTED & 1-booking limit)
-  const handleConfirmBooking = async () => {
-    setBookingError('');
-
-    if (isBlacklisted) {
-      setBookingError('Your account is BLACKLISTED. Booking submission is blocked.');
-      return;
-    }
-
-    if (!selectedDate || !selectedSlot) {
-      setBookingError('Please select a date and an available timing.');
-      return;
-    }
-
-    if (!editingAppointmentDbId && hasActiveAppointment) {
-      setBookingError('You already have 1 active appointment.');
-      return;
-    }
-
-    setSavingBooking(true);
-    try {
-      if (editingAppointmentDbId) {
-        await submitRescheduleBooking({
-          appointmentDbId: editingAppointmentDbId,
-          patientId,
-          date: selectedDate,
-          slot: selectedSlot,
-          service: selectedService,
-          notes: bookingNotes,
-        });
-      } else {
-        await submitNewBooking({
-          patientId,
-          date: selectedDate,
-          slot: selectedSlot,
-          service: selectedService,
-          notes: bookingNotes,
-        });
-      }
-
-      setBookingDialogOpen(false);
-      await loadDashboardData();
-    } catch (err) {
-      setBookingError(err.message);
-      // Refresh available slots in case the chosen slot was just taken
-      await handleDateChange(selectedDate);
-    } finally {
-      setSavingBooking(false);
-    }
-  };
-
   const handleConfirmCancel = async () => {
     if (!appointmentToCancel) return;
     setCancelling(true);
@@ -332,11 +217,6 @@ export default function PatientDashboard() {
       ...prev,
       remainingPacks: Math.max(0, prev.remainingPacks - 1),
     }));
-  };
-
-  const handleConfirmRefill = () => {
-    setRefillRequested(true);
-    setRefillDialogOpen(false);
   };
 
   const handleSaveProfile = (e) => {
@@ -383,7 +263,6 @@ export default function PatientDashboard() {
                   <Button
                     variant="primary"
                     size="sm"
-                    onClick={openNewBookingDialog}
                     disabled={isBlacklisted || hasActiveAppointment}
                     icon={<i className="fa-solid fa-calendar-plus" aria-hidden="true" />}
                   >
@@ -496,7 +375,7 @@ export default function PatientDashboard() {
                           No appointments found under this filter.
                         </p>
                         {!isBlacklisted && !hasActiveAppointment && (
-                          <Button variant="secondary" size="sm" onClick={openNewBookingDialog}>
+                          <Button variant="secondary" size="sm">
                             Book a Session
                           </Button>
                         )}
@@ -531,7 +410,6 @@ export default function PatientDashboard() {
                               <Button
                                 variant="outline"
                                 size="xs"
-                                onClick={() => openRescheduleDialog(apt)}
                                 disabled={isBlacklisted}
                               >
                                 Reschedule
@@ -599,7 +477,6 @@ export default function PatientDashboard() {
                       <Button
                         variant="outline"
                         size="xs"
-                        onClick={() => setRefillDialogOpen(true)}
                       >
                         Request Refill
                       </Button>
@@ -674,7 +551,6 @@ export default function PatientDashboard() {
                   <Button
                     variant="primary"
                     size="sm"
-                    onClick={openNewBookingDialog}
                     disabled={isBlacklisted || hasActiveAppointment}
                     icon={<i className="fa-solid fa-calendar-plus" aria-hidden="true" />}
                   >
@@ -878,128 +754,6 @@ export default function PatientDashboard() {
           )}
         </div>
       </main>
-
-      {/* Book / Reschedule Appointment Dialog */}
-      <Dialog
-        open={bookingDialogOpen}
-        onClose={() => !savingBooking && setBookingDialogOpen(false)}
-        closeOnBackdropClick={false}
-        icon={<i className="fa-solid fa-calendar-check" aria-hidden="true" />}
-        title={editingAppointmentDbId ? 'Reschedule Appointment' : 'Book TCM Appointment'}
-        supportingText="Choose a treatment, date, and available timing. An available TCM physician will be assigned automatically."
-        cancelLabel="Cancel"
-        confirmLabel={
-          savingBooking
-            ? 'Saving...'
-            : editingAppointmentDbId
-              ? 'Save Changes'
-              : 'Confirm Booking'
-        }
-        confirmIcon={<i className="fa-solid fa-check" aria-hidden="true" />}
-        onConfirm={handleConfirmBooking}
-        loading={savingBooking}
-      >
-        <div className="booking-form">
-          <div className="booking-group">
-            <span className="booking-group__label label-md">TCM Service</span>
-            <div className="option-pills">
-              {SERVICES.map((srv) => (
-                <Button
-                  key={srv}
-                  size="xs"
-                  variant={selectedService === srv ? 'primary' : 'outline'}
-                  onClick={() => setSelectedService(srv)}
-                >
-                  {srv}
-                </Button>
-              ))}
-            </div>
-          </div>
-
-          <TextField
-            id="booking-date"
-            type="date"
-            label="Appointment Date"
-            min={getLocalToday()}
-            value={selectedDate}
-            onChange={(e) => handleDateChange(e.target.value)}
-          />
-
-          {/* Rule 2: Show ONLY available timings from Supabase */}
-          <div className="booking-group">
-            <span className="booking-group__label label-md">Available Timings</span>
-            {loadingSlots ? (
-              <p className="body-sm">Checking available timings...</p>
-            ) : availableSlots.length === 0 ? (
-              <p className="body-sm booking-form__error">
-                No available timings on this date. Please choose another date.
-              </p>
-            ) : (
-              <div className="option-pills">
-                {availableSlots.map((slot) => {
-                  const isSelected = selectedSlot?.start_time === slot.start_time;
-                  return (
-                    <Button
-                      key={slot.start_time}
-                      size="xs"
-                      variant={isSelected ? 'primary' : 'outline'}
-                      onClick={() => setSelectedSlot(slot)}
-                    >
-                      {formatTimeLabel(slot.start_time)}
-                    </Button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          <TextField
-            id="booking-notes"
-            label="Symptoms or Notes (Optional)"
-            value={bookingNotes}
-            onChange={(e) => setBookingNotes(e.target.value)}
-            supportingText="e.g., neck stiffness, insomnia, or granule preference"
-          />
-
-          {bookingError && (
-            <p className="body-sm booking-form__error" role="alert">
-              {bookingError}
-            </p>
-          )}
-        </div>
-      </Dialog>
-
-      {/* Cancel Appointment Dialog */}
-      <Dialog
-        open={Boolean(appointmentToCancel)}
-        onClose={() => !cancelling && setAppointmentToCancel(null)}
-        icon={<i className="fa-solid fa-triangle-exclamation" aria-hidden="true" />}
-        title="Cancel Appointment?"
-        supportingText={
-          appointmentToCancel
-            ? `Cancel ${appointmentToCancel.service} on ${formatDisplayDate(
-                appointmentToCancel.date
-              )} at ${appointmentToCancel.time}?`
-            : ''
-        }
-        cancelLabel="Keep Appointment"
-        confirmLabel={cancelling ? 'Cancelling...' : 'Yes, Cancel'}
-        onConfirm={handleConfirmCancel}
-        loading={cancelling}
-      />
-
-      {/* Herbal Refill Dialog */}
-      <Dialog
-        open={refillDialogOpen}
-        onClose={() => setRefillDialogOpen(false)}
-        icon={<i className="fa-solid fa-mortar-pestle" aria-hidden="true" />}
-        title="Request Herbal Refill"
-        supportingText={`Request a 14-sachet refill of ${prescription.formula} (${prescription.chineseName}) for clinic pickup?`}
-        cancelLabel="Cancel"
-        confirmLabel="Send Request"
-        confirmIcon={<i className="fa-solid fa-check" aria-hidden="true" />}
-        onConfirm={handleConfirmRefill}
-      />
     </div>
   );
 }
