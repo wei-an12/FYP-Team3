@@ -1,0 +1,61 @@
+.receptionist-main .receptionist-header.receptionist-header--row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+}
+.receptionist-layout {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+  background-color: var(--color-background, #f6fbf4);
+  color: var(--color-on-background, #181d19);
+}
+
+.receptionist-main {
+  flex: 1;
+  min-width: 0;
+  padding: 24px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  box-sizing: border-box;
+}
+
+.receptionist-appointments-header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.receptionist-header__title {
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-on-background, #181d19);
+}
+
+.receptionist-header__subtitle {
+  margin: 4px 0 0;
+  color: var(--color-on-surface-variant, #414942);
+}
+
+.receptionist-new-appointment {
+  flex-shrink: 0;
+}
+
+/* Full-width AppointmentDirectory aligned with layout */
+.receptionist-directory-section {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 600px) {
+  .receptionist-main {
+    padding: 20px 16px;
+  }
+}

@@ -1,42 +1,35 @@
-.confirm-backdrop {
-  position: fixed;
-  inset: 0;
-  background-color: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 16px;
-  z-index: 60; /* above WipModal (50) */
+/* Scoped overrides to keep Dialog.css and Button.css untouched */
+.dialog-scrim .dialog.confirmation-dialog {
+  width: min(92vw, 420px);
+  max-width: 420px;
+  padding: 28px 24px;
+  border-radius: 20px;
+  background-color: #ffffff;
+  color: #111827;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.28);
+  box-sizing: border-box;
 }
 
 .confirm-card {
   width: 100%;
-  max-width: 400px;
-  background-color: #1f2937;
-  color: #ffffff;
-  border: 1px solid #374151;
-  border-radius: 12px;
-  padding: 28px 24px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
   text-align: center;
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
 }
 
 .confirm-title {
   margin: 0;
   font-size: 20px;
   font-weight: 700;
+  color: #111827;
 }
 
 .confirm-message {
   margin: 0;
   font-size: 15px;
-  color: #d1d5db;
-  line-height: 1.4;
+  color: #4b5563;
+  line-height: 1.45;
 }
 
 .confirm-actions {
@@ -45,30 +38,17 @@
   margin-top: 8px;
 }
 
-.confirm-btn {
+.confirm-actions .btn {
   flex: 1;
-  padding: 10px 16px;
-  border-radius: 8px;
-  font-size: 15px;
-  font-weight: 600;
-  border: none;
-  cursor: pointer;
 }
 
-.confirm-btn-no {
-  background-color: #374151;
-  color: #ffffff;
-}
+@media (max-width: 480px) {
+  .dialog-scrim .dialog.confirmation-dialog {
+    padding: 22px 18px;
+    border-radius: 18px;
+  }
 
-.confirm-btn-no:hover {
-  background-color: #4b5563;
-}
-
-.confirm-btn-yes {
-  background-color: #4f46e5;
-  color: #ffffff;
-}
-
-.confirm-btn-yes:hover {
-  background-color: #4338ca;
+  .confirm-actions {
+    flex-direction: column-reverse;
+  }
 }

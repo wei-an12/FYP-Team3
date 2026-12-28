@@ -1,0 +1,306 @@
+.ad-card {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 24px;
+  background-color: var(--color-surface-container-lowest, #ffffff);
+  border: 1px solid var(--color-outline-variant, #d5ddd4);
+  border-radius: 16px;
+}
+
+/* Date bar */
+.ad-date-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ad-date-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ad-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--color-outline-variant, #cfd8ce);
+  background-color: #ffffff;
+  color: var(--color-on-surface, #181d19);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.ad-date-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--color-outline-variant, #cfd8ce);
+  background-color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-on-surface, #181d19);
+}
+
+.ad-today-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: #d7ece0;
+  color: #1d5c3b;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ad-today-btn {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--color-outline-variant, #cfd8ce);
+  background-color: #ffffff;
+  color: var(--color-on-surface, #181d19);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ad-today-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* Search */
+.ad-search-row {
+  width: 100%;
+  max-width: 460px;
+}
+
+/* Tabs */
+.ad-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ad-tab {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--color-outline-variant, #cfd8ce);
+  background-color: #ffffff;
+  color: var(--color-on-surface-variant, #3f4941);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ad-tab.is-active {
+  background-color: #d7e8dc;
+  border-color: #d7e8dc;
+  color: #1b4d32;
+  font-weight: 600;
+}
+
+/* Table */
+.ad-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.ad-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 880px;
+}
+
+.ad-table th {
+  text-align: left;
+  padding: 12px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-on-surface-variant, #414942);
+  background-color: #f3f6f2;
+  border-bottom: 1px solid var(--color-outline-variant, #dce3db);
+}
+
+.ad-table td {
+  padding: 14px 14px;
+  font-size: 13px;
+  color: var(--color-on-surface, #181d19);
+  border-bottom: 1px solid #e7ece6;
+  vertical-align: middle;
+}
+
+.ad-row {
+  cursor: default;
+}
+
+.ad-booking-id,
+.ad-physician {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ad-patient-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ad-patient-name {
+  font-weight: 600;
+}
+
+.ad-patient-phone {
+  font-size: 12px;
+  color: var(--color-on-surface-variant, #5f6860);
+  margin-top: 2px;
+}
+
+.ad-flag {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.ad-flag.is-warning {
+  background-color: #faecc8;
+  color: #8a5a00;
+}
+
+.ad-flag.is-danger {
+  background-color: #fde2e1;
+  color: #b42318;
+}
+
+.ad-source-pill,
+.ad-status-pill {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ad-source-pill {
+  background-color: #e4f3eb;
+  color: #1f6340;
+}
+
+.ad-status-pill.is-completed {
+  background-color: #dcebf9;
+  color: #1d5b8c;
+}
+
+.ad-status-pill.is-consultation {
+  background-color: #d9f0e2;
+  color: #1e6b43;
+}
+
+.ad-status-pill.is-scheduled {
+background-color: #d9f0e2;
+  color: #1e6b43;
+}
+
+.ad-status-pill.is-checked-in {
+  background-color: #faecc8;
+  color: #8a5a00;
+}
+
+.ad-status-pill.is-cancelled {
+  background-color: #fde2e1;
+  color: #b42318;
+}
+
+.ad-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.ad-cancel-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid #f1b5b2;
+  background-color: #fff5f5;
+  color: #c62828;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ad-followup-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: none;
+  background-color: #b91c1c;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ad-dash {
+  color: var(--color-on-surface-variant, #7b847d);
+}
+
+.ad-empty {
+  text-align: center;
+  padding: 32px 16px;
+  color: var(--color-on-surface-variant, #5f6860);
+}
+
+.ad-row {
+  cursor: pointer;
+}
+
+.ad-row:hover {
+  background-color: #f7faf7;
+}
+
+.ad-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(104px, 1fr));
+  gap: 8px;
+  align-items: stretch;
+}
+
+.ad-cancel-btn,
+.ad-reschedule-wrap,
+.ad-reschedule-wrap .btn {
+  width: 100%;
+  height: 32px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.ad-cancel-btn {
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid #f1b5b2;
+  background-color: #fff5f5;
+  color: #c62828;
+  font-size: 12px;
+  font-weight: 600;
+}

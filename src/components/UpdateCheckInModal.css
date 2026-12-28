@@ -1,0 +1,300 @@
+.uci-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+  z-index: 50;
+}
+
+.uci-modal {
+  width: min(92vw, 620px);
+  background-color: #ffffff;
+  border-radius: 28px;
+  padding: 24px 32px 22px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-sizing: border-box;
+}
+
+/* Header */
+.uci-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.uci-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.uci-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background-color: #d6e7da;
+  color: #264d36;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.uci-identity-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.uci-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.uci-badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 999px;
+  line-height: 1.2;
+}
+
+.uci-badge-meta,
+.uci-badge-status--scheduled {
+  background-color: #d6e7da;
+  color: #2f5a40;
+}
+
+.uci-badge-status--completed {
+  background-color: #bce3f5;
+  color: #245368;
+}
+
+.uci-badge-status--cancelled {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.uci-name {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  color: #111827;
+  line-height: 1.15;
+}
+
+.uci-icon-close {
+  background: transparent;
+  border: none;
+  color: #374151;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 8px;
+  line-height: 0;
+}
+
+.uci-icon-close:hover {
+  background-color: #f3f4f6;
+}
+
+/* Verification Questions */
+.uci-questions {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.uci-question-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.uci-question-text {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
+  line-height: 1.35;
+}
+
+.uci-toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.uci-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 78px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 1.5px solid #cbd5cf;
+  background-color: #ffffff;
+  color: #1f2937;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.uci-pill-btn:hover {
+  background-color: #f4f7f5;
+}
+
+.uci-pill-btn.is-selected {
+  background-color: #d6e7da;
+  border-color: #c5dcc9;
+  color: #1b3626;
+  font-weight: 600;
+}
+
+/* Outlined Input Box */
+.uci-outlined-field {
+  position: relative;
+  margin-top: 4px;
+  border: 1.5px solid #8c9390;
+  border-radius: 12px;
+  padding: 10px 16px;
+  background-color: #ffffff;
+}
+
+.uci-outlined-label {
+  position: absolute;
+  top: -9px;
+  left: 12px;
+  padding: 0 6px;
+  background-color: #ffffff;
+  font-size: 12px;
+  font-weight: 500;
+  color: #4b5563;
+}
+
+.uci-phone-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.uci-phone-prefix {
+  font-size: 16px;
+  font-weight: 500;
+  color: #374151;
+  user-select: none;
+}
+
+.uci-phone-input,
+.uci-text-input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  color: #111827;
+  box-sizing: border-box;
+}
+
+.uci-phone-input:focus,
+.uci-text-input:focus {
+  outline: none;
+}
+
+.uci-outlined-field:focus-within {
+  border-color: #2f6b4b;
+}
+
+/* Footer Actions */
+.uci-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  margin-top: 2px;
+}
+
+.uci-btn-cancel {
+  background: transparent;
+  border: none;
+  color: #2f6b4b;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 10px 14px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.uci-btn-cancel:hover {
+  background-color: #f3f7f4;
+}
+
+.uci-btn-checkin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 22px;
+  border: none;
+  border-radius: 14px;
+  background-color: #2c6646;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.uci-btn-checkin:hover {
+  background-color: #235338;
+}
+
+.uci-outlined-field.is-error {
+  border-color: #b91c1c;
+}
+
+.uci-outlined-field.is-error .uci-outlined-label {
+  color: #b91c1c;
+}
+
+.uci-outlined-field.is-error:focus-within {
+  border-color: #b91c1c;
+}
+
+.uci-error-icon {
+  color: #b91c1c;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.uci-error-text {
+  margin: 2px 0 0 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #b91c1c;
+}
+
+@media (max-width: 600px) {
+  .uci-modal {
+    padding: 20px 18px;
+    border-radius: 22px;
+    gap: 12px;
+  }
+
+  .uci-name {
+    font-size: 22px;
+  }
+}

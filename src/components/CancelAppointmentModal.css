@@ -1,38 +1,36 @@
-.confirm-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: rgba(0, 0, 0, 0.45);
-  padding: 20px;
+/* Keep Dialog.css and Button.css untouched; force light modal surface for testing */
+.dialog-scrim {
+  background-color: rgba(15, 23, 42, 0.35);
 }
 
-.confirm-card {
-  position: relative;
+.dialog-scrim .dialog.cancel-appointment-dialog {
   width: min(92vw, 540px);
-  background-color: #ffffff;
-  border-radius: 24px;
+  max-width: 540px;
   padding: 32px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+  border-radius: 24px;
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  color: #111827 !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+  box-sizing: border-box;
+}
+
+.dialog-scrim .dialog.cancel-appointment-dialog .confirm-card {
+  position: relative;
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   text-align: left;
-  box-sizing: border-box;
+  background: #ffffff !important;
+  color: #111827 !important;
 }
 
-.confirm-close-btn {
+.confirm-close-wrap {
   position: absolute;
-  top: 22px;
-  right: 22px;
-  background: transparent;
-  border: none;
-  color: #374151;
-  cursor: pointer;
-  padding: 6px;
-  border-radius: 8px;
+  top: -10px;
+  right: -10px;
+  line-height: 0;
 }
 
 .confirm-icon-badge {
@@ -88,6 +86,7 @@
   padding: 14px 16px;
   font-family: inherit;
   font-size: 15px;
+  background-color: #ffffff;
   color: #111827;
   resize: vertical;
 }
@@ -102,30 +101,30 @@
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   margin-top: 24px;
 }
 
-.confirm-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  height: 46px;
-  padding: 0 22px;
-  border-radius: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.confirm-btn-no {
-  background-color: #ffffff;
-  border: 1.5px solid #cbd5cf;
-  color: #2f6b4b;
-}
-
-.confirm-btn-yes {
+/* Destructive primary override on shared Button */
+.btn.confirm-btn-yes {
   background-color: #c62828;
-  border: none;
+  border-color: #c62828;
   color: #ffffff;
+}
+
+.btn.confirm-btn-yes:hover:not(:disabled) {
+  background-color: #a61b1b;
+  border-color: #a61b1b;
+}
+
+@media (max-width: 600px) {
+  .dialog-scrim .dialog.cancel-appointment-dialog {
+    padding: 24px 20px;
+    border-radius: 20px;
+  }
+
+  .confirm-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
 }

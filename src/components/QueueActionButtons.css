@@ -1,0 +1,17 @@
+.queue-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.queue-actions__btn--followup {
+  border-color: var(--color-error);
+  color: var(--color-error);
+  background-color: var(--color-error-container);
+}
+
+.queue-actions__btn--checkin {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}

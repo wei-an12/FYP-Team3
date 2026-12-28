@@ -1,49 +1,53 @@
-import React, { useRef } from "react";
+import React from "react";
+import Button from "./Button";
+import Dialog from "./Dialog";
 import "./ConfirmationModal.css";
 
 function ConfirmationModal({
+  open = true,
   title = "Leave this page?",
   message = "Are you sure you want to go back to the main page?",
+  confirmLabel = "Yes",
+  cancelLabel = "No",
   onConfirm,
   onCancel,
 }) {
-  const backdropRef = useRef(null);
-
-  const handleBackdropClick = (e) => {
-    if (backdropRef.current === e.target) {
-      onCancel();
-    }
-  };
-
   return (
-    <div
-      ref={backdropRef}
-      onClick={handleBackdropClick}
-      className="confirm-backdrop"
-      role="dialog"
-      aria-modal="true"
+    <Dialog
+      open={open}
+      onClose={onCancel}
+      closeOnBackdropClick
+      cancelLabel=""
+      confirmLabel=""
+      className="confirmation-dialog"
     >
       <div className="confirm-card">
         <h2 className="confirm-title">{title}</h2>
         <p className="confirm-message">{message}</p>
+
         <div className="confirm-actions">
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             onClick={onCancel}
-            className="confirm-btn confirm-btn-no"
+            className="confirm-btn-no"
           >
-            No
-          </button>
-          <button
+            {cancelLabel}
+          </Button>
+
+          <Button
             type="button"
+            variant="primary"
+            size="sm"
             onClick={onConfirm}
-            className="confirm-btn confirm-btn-yes"
+            className="confirm-btn-yes"
           >
-            Yes
-          </button>
+            {confirmLabel}
+          </Button>
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }
 

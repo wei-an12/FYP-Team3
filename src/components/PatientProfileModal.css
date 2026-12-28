@@ -89,6 +89,7 @@
   padding: 6px;
   border-radius: 8px;
   line-height: 0;
+  flex-shrink: 0;
 }
 
 .pp-icon-close:hover {
@@ -192,6 +193,16 @@
 
 .pp-btn-primary:hover {
   background-color: #25563c;
+}
+
+.dialog-scrim .dialog.pp-edit-dialog {
+  max-width: 480px;
+}
+
+.pp-edit-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 @media (max-width: 600px) {

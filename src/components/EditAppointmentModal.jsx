@@ -1,5 +1,8 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, Calendar, Check, ChevronDown, X } from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Calendar, Check, ChevronDown, X } from "lucide-react";
+import Button from "./Button";
+import Dialog from "./Dialog";
+import TextField from "./TextField";
 import WipModal from "./WipModal";
 import DiscardModal from "./DiscardModal";
 import "./EditAppointmentModal.css";
@@ -50,12 +53,12 @@ function formatDisplayDate(isoDate) {
 }
 
 function EditAppointmentModal({
+  open = true,
   appointment = DEFAULT_APPOINTMENT,
   bookedSlotsByDate = MOCK_BOOKED_BY_DATE,
   onClose,
   onSave,
 }) {
-  const backdropRef = useRef(null);
   const [showWipModal, setShowWipModal] = useState(false);
   const [showDiscardModal, setShowDiscardModal] = useState(false);
 
@@ -87,30 +90,25 @@ function EditAppointmentModal({
     (s) => !s.isBooked && !s.isSameAsCurrent
   ).length;
 
-  const requestClose = () => {
+  const requestClose = useCallback(() => {
+    if (showWipModal || showDiscardModal) return;
     const hasChanges = Boolean(newDate || timeSlot || reason.trim());
     if (hasChanges) {
       setShowDiscardModal(true);
     } else {
       onClose?.();
     }
-  };
+  }, [newDate, timeSlot, reason, showWipModal, showDiscardModal, onClose]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === "Escape" && !showWipModal && !showDiscardModal) {
+      if (e.key === "Escape" && open && !showWipModal && !showDiscardModal) {
         requestClose();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  });
-
-  const handleBackdropClick = (e) => {
-    if (backdropRef.current === e.target && !showWipModal && !showDiscardModal) {
-      requestClose();
-    }
-  };
+  }, [open, showWipModal, showDiscardModal, requestClose]);
 
   const handleDateChange = (e) => {
     const picked = e.target.value;
@@ -177,13 +175,13 @@ function EditAppointmentModal({
 
   return (
     <>
-      <div
-        ref={backdropRef}
-        onClick={handleBackdropClick}
-        className="editappointment-backdrop"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Reschedule Appointment"
+      <Dialog
+        open={open && !showWipModal && !showDiscardModal}
+        onClose={requestClose}
+        closeOnBackdropClick
+        cancelLabel=""
+        confirmLabel=""
+        className="editappointment-dialog"
       >
         <form
           className="editappointment-modal"
@@ -206,101 +204,77 @@ function EditAppointmentModal({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={requestClose}
-              className="editappointment-icon-close"
-              aria-label="Close reschedule appointment modal"
-            >
-              <X size={26} strokeWidth={2.4} />
-            </button>
+            <div className="editappointment-close-wrap">
+              <Button
+                type="button"
+                variant="text"
+                size="xs"
+                onClick={requestClose}
+                aria-label="Close reschedule appointment modal"
+              >
+                <X size={20} strokeWidth={2.4} />
+              </Button>
+            </div>
           </div>
 
           {/* Form Fields */}
           <div className="editappointment-fields">
-            {/* New Date */}
-            <div className="editappointment-field-group">
-              <div
-                className={`editappointment-outlined-field ${
-                  errors.newDate ? "is-error" : ""
-                }`}
-              >
-                <label
-                  htmlFor="editappointment-date"
-                  className="editappointment-outlined-label"
-                >
-                  New Date
-                </label>
-                <div className="editappointment-input-row">
-                  <input
-                    id="editappointment-date"
-                    type="date"
-                    min={minDate}
-                    className="editappointment-text-input"
-                    value={newDate}
-                    onChange={handleDateChange}
-                  />
-                  {errors.newDate && (
-                    <AlertCircle
-                      size={20}
-                      className="editappointment-error-icon"
-                      aria-hidden="true"
-                    />
-                  )}
-                </div>
-              </div>
-              {errors.newDate && (
-                <p className="editappointment-error-text" role="alert">
-                  {errors.newDate}
-                </p>
-              )}
-            </div>
+            {/* New Date using shared TextField */}
+            <TextField
+              id="editappointment-date"
+              label="New Date"
+              type="date"
+              min={minDate}
+              value={newDate}
+              error={errors.newDate || false}
+              onChange={handleDateChange}
+            />
 
-            {/* Time Slot */}
+            {/* Time Slot dropdown styled to match TextField */}
             <div className="editappointment-field-group">
               <div
-                className={`editappointment-outlined-field ${
+                className={`editappointment-select-box ${
                   errors.timeSlot ? "is-error" : ""
-                }`}
+                } ${!newDate ? "is-disabled" : ""}`}
               >
                 <label
                   htmlFor="editappointment-time"
-                  className="editappointment-outlined-label"
+                  className={`editappointment-select-label ${
+                    timeSlot || newDate ? "is-floating" : ""
+                  }`}
                 >
                   Time Slot
                 </label>
-                <div className="editappointment-select-wrap">
-                  <select
-                    id="editappointment-time"
-                    className="editappointment-select-input"
-                    value={timeSlot}
-                    onChange={handleTimeChange}
-                    disabled={!newDate}
-                  >
-                    <option value="" disabled>
-                      {newDate ? "Select time slot" : "Pick a date first"}
+                <select
+                  id="editappointment-time"
+                  className="editappointment-select-input"
+                  value={timeSlot}
+                  onChange={handleTimeChange}
+                  disabled={!newDate}
+                >
+                  <option value="">
+                    {newDate ? "Select time slot" : "Pick a date first"}
+                  </option>
+                  {slotOptions.map((slot) => (
+                    <option
+                      key={slot.time}
+                      value={slot.time}
+                      disabled={slot.isBooked || slot.isSameAsCurrent}
+                    >
+                      {slot.time}
+                      {slot.isBooked
+                        ? " (Booked)"
+                        : slot.isSameAsCurrent
+                        ? " (Current)"
+                        : ""}
                     </option>
-                    {slotOptions.map((slot) => (
-                      <option
-                        key={slot.time}
-                        value={slot.time}
-                        disabled={slot.isBooked || slot.isSameAsCurrent}
-                      >
-                        {slot.time}
-                        {slot.isBooked
-                          ? " (Booked)"
-                          : slot.isSameAsCurrent
-                          ? " (Current)"
-                          : ""}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown
-                    size={20}
-                    className="editappointment-select-icon"
-                    aria-hidden="true"
-                  />
-                </div>
+                  ))}
+                </select>
+                <ChevronDown
+                  size={20}
+                  className="editappointment-select-icon"
+                  aria-hidden="true"
+                />
               </div>
 
               {newDate && !errors.timeSlot && (
@@ -317,44 +291,38 @@ function EditAppointmentModal({
               )}
             </div>
 
-            {/* Reason (Optional) */}
-            <div className="editappointment-field-group">
-              <div className="editappointment-outlined-field">
-                <label
-                  htmlFor="editappointment-reason"
-                  className="editappointment-outlined-label"
-                >
-                  Reason (Optional)
-                </label>
-                <input
-                  id="editappointment-reason"
-                  type="text"
-                  className="editappointment-text-input"
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                  placeholder="Patient doesn't want to go out on rainy day"
-                />
-              </div>
-            </div>
+            {/* Reason (Optional) using shared TextField */}
+            <TextField
+              id="editappointment-reason"
+              label="Reason (Optional)"
+              type="text"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
           </div>
 
-          {/* Footer */}
+          {/* Footer using shared Button */}
           <div className="editappointment-footer">
-            <button
+            <Button
               type="button"
+              variant="text"
+              size="sm"
               onClick={requestClose}
-              className="editappointment-btn-cancel"
             >
               Cancel
-            </button>
+            </Button>
 
-            <button type="submit" className="editappointment-btn-confirm">
-              <Check size={18} strokeWidth={2.4} />
-              <span>Confirm</span>
-            </button>
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              icon={<Check size={18} strokeWidth={2.4} />}
+            >
+              Confirm
+            </Button>
           </div>
         </form>
-      </div>
+      </Dialog>
 
       {showDiscardModal && (
         <DiscardModal

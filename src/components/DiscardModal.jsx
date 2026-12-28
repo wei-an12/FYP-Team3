@@ -1,5 +1,7 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import { AlertTriangle, Trash2, X } from "lucide-react";
+import Button from "./Button";
+import Dialog from "./Dialog";
 import WipModal from "./WipModal";
 import "./DiscardModal.css";
 
@@ -10,24 +12,7 @@ function DiscardModal({
   onConfirm,
   showWipOnConfirm = false,
 }) {
-  const backdropRef = useRef(null);
   const [showWipModal, setShowWipModal] = useState(false);
-
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape" && !showWipModal) {
-        onCancel?.();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onCancel, showWipModal]);
-
-  const handleBackdropClick = (e) => {
-    if (backdropRef.current === e.target && !showWipModal) {
-      onCancel?.();
-    }
-  };
 
   const handleConfirmClick = () => {
     if (showWipOnConfirm) {
@@ -44,54 +29,57 @@ function DiscardModal({
 
   return (
     <>
-      <div
-        ref={backdropRef}
-        onClick={handleBackdropClick}
-        className="discard-backdrop"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="discard-modal-title"
+      <Dialog
+        open={!showWipModal}
+        onClose={onCancel}
+        closeOnBackdropClick
+        cancelLabel=""
+        confirmLabel=""
+        className="discard-dialog"
       >
-        <div className="discard-card">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="discard-close-btn"
-            aria-label="Close discard confirmation dialog"
-          >
-            <X size={24} strokeWidth={2.2} />
-          </button>
+        <div className="discard-content">
+          <div className="discard-close-wrap">
+            <Button
+              type="button"
+              variant="text"
+              size="xs"
+              onClick={onCancel}
+              aria-label="Close discard confirmation dialog"
+            >
+              <X size={20} strokeWidth={2.2} />
+            </Button>
+          </div>
 
           <div className="discard-icon-badge" aria-hidden="true">
             <AlertTriangle size={26} strokeWidth={2.2} />
           </div>
 
-          <h2 id="discard-modal-title" className="discard-title">
-            {title}
-          </h2>
-
+          <h2 className="discard-title">{title}</h2>
           <p className="discard-message">{message}</p>
 
           <div className="discard-actions">
-            <button
+            <Button
               type="button"
+              variant="text"
+              size="sm"
               onClick={onCancel}
-              className="discard-btn discard-btn-cancel"
             >
               Keep Editing
-            </button>
+            </Button>
 
-            <button
+            <Button
               type="button"
+              variant="primary"
+              size="sm"
+              icon={<Trash2 size={18} strokeWidth={2.2} aria-hidden="true" />}
               onClick={handleConfirmClick}
-              className="discard-btn discard-btn-confirm"
+              className="discard-btn-confirm"
             >
-              <Trash2 size={18} strokeWidth={2.2} aria-hidden="true" />
-              <span>Discard</span>
-            </button>
+              Discard
+            </Button>
           </div>
         </div>
-      </div>
+      </Dialog>
 
       {showWipModal && (
         <WipModal requireConfirm={false} onClose={handleWipClose} />

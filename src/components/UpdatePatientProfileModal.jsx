@@ -1,5 +1,8 @@
-import React, { useEffect, useRef, useState } from "react";
-import { AlertCircle, Check, IdCard, X } from "lucide-react";
+import React, { useState } from "react";
+import { Check, IdCard, X } from "lucide-react";
+import Button from "./Button";
+import Dialog from "./Dialog";
+import TextField from "./TextField";
 import WipModal from "./WipModal";
 import "./UpdatePatientProfileModal.css";
 
@@ -9,7 +12,7 @@ const DEFAULT_PATIENT = {
   age: 31,
   mobile: "+65 9999 9999",
   address: "Blk 123 #01-01, Jurong West St 1, 640123",
-  allergies: "",
+  allergies: "Mango",
 };
 
 function splitSgMobile(mobile = "") {
@@ -27,7 +30,6 @@ function UpdatePatientProfileModal({
   onClose,
   onSave,
 }) {
-  const backdropRef = useRef(null);
   const [showWipModal, setShowWipModal] = useState(false);
 
   const initialPhone = splitSgMobile(patient.mobile);
@@ -35,20 +37,6 @@ function UpdatePatientProfileModal({
   const [phoneError, setPhoneError] = useState("");
   const [address, setAddress] = useState(patient.address ?? "");
   const [allergies, setAllergies] = useState(patient.allergies ?? "");
-
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape" && !showWipModal) onClose?.();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose, showWipModal]);
-
-  const handleBackdropClick = (e) => {
-    if (backdropRef.current === e.target && !showWipModal) {
-      onClose?.();
-    }
-  };
 
   const handleWipClose = () => {
     setShowWipModal(false);
@@ -84,142 +72,112 @@ function UpdatePatientProfileModal({
   };
 
   return (
-    <div
-      ref={backdropRef}
-      onClick={handleBackdropClick}
-      className="upp-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Edit Patient Profile"
-    >
-      <form className="upp-modal" onSubmit={handleSubmit} noValidate>
-        {/* Header */}
-        <div className="upp-header">
-          <div className="upp-identity">
-            <div className="upp-avatar" aria-hidden="true">
-              <IdCard size={28} strokeWidth={2.2} />
-            </div>
-
-            <div className="upp-identity-text">
-              <div className="upp-badges">
-                {patient.queueNumber && (
-                  <span className="upp-badge upp-badge-meta">
-                    {patient.queueNumber}
-                  </span>
-                )}
-                {patient.age != null && (
-                  <span className="upp-badge upp-badge-meta">
-                    {patient.age} y.o
-                  </span>
-                )}
+    <>
+      <Dialog
+        open={!showWipModal}
+        onClose={onClose}
+        cancelLabel=""
+        confirmLabel=""
+        className="upp-dialog"
+      >
+        <form className="upp-form" onSubmit={handleSubmit} noValidate>
+          {/* Header */}
+          <div className="upp-header">
+            <div className="upp-identity">
+              <div className="upp-avatar" aria-hidden="true">
+                <IdCard size={28} strokeWidth={2.2} />
               </div>
-              <h1 className="upp-name">{patient.name}</h1>
+
+              <div className="upp-identity-text">
+                <div className="upp-badges">
+                  {patient.queueNumber && (
+                    <span className="upp-badge upp-badge-meta">
+                      {patient.queueNumber}
+                    </span>
+                  )}
+                  {patient.age != null && (
+                    <span className="upp-badge upp-badge-meta">
+                      {patient.age} y.o
+                    </span>
+                  )}
+                </div>
+                <h1 className="upp-name">{patient.name}</h1>
+              </div>
             </div>
-          </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="upp-icon-close"
-            aria-label="Close edit patient profile modal"
-          >
-            <X size={28} strokeWidth={2.4} />
-          </button>
-        </div>
-
-        {/* Form Fields */}
-        <div className="upp-questions">
-          {/* Mobile Number */}
-          <div className="upp-question-block">
-            <div
-              className={`upp-outlined-field ${phoneError ? "is-error" : ""}`}
+            <Button
+              type="button"
+              variant="text"
+              size="xs"
+              onClick={onClose}
+              className="upp-close-btn"
+              aria-label="Close edit patient profile modal"
             >
-              <label htmlFor="upp-mobile" className="upp-outlined-label">
-                Mobile Number
-              </label>
-              <div className="upp-phone-row">
-                <span className="upp-phone-prefix">{initialPhone.prefix}</span>
-                <input
-                  id="upp-mobile"
-                  type="tel"
-                  inputMode="numeric"
-                  maxLength={8}
-                  aria-invalid={Boolean(phoneError)}
-                  aria-describedby={phoneError ? "upp-mobile-error" : undefined}
-                  className="upp-phone-input"
-                  value={mobile}
-                  onChange={handlePhoneChange}
-                  placeholder="99999999"
-                />
-                {phoneError && (
-                  <AlertCircle
-                    size={22}
-                    className="upp-error-icon"
-                    aria-hidden="true"
-                  />
-                )}
-              </div>
-            </div>
-
-            {phoneError && (
-              <p id="upp-mobile-error" className="upp-error-text" role="alert">
-                {phoneError}
-              </p>
-            )}
+              <X size={20} strokeWidth={2.4} />
+            </Button>
           </div>
 
-          {/* Address */}
-          <div className="upp-question-block">
-            <div className="upp-outlined-field">
-              <label htmlFor="upp-address" className="upp-outlined-label">
-                Address
-              </label>
-              <input
-                id="upp-address"
-                type="text"
-                className="upp-text-input"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="Enter address..."
-              />
-            </div>
+          {/* Form Fields using shared TextField */}
+          <div className="upp-fields">
+            <TextField
+              id="upp-mobile"
+              label="Mobile Number"
+              type="tel"
+              inputMode="numeric"
+              maxLength={8}
+              leadingIcon={<span>{initialPhone.prefix}</span>}
+              value={mobile}
+              error={phoneError || false}
+              onChange={handlePhoneChange}
+              placeholder="99999999"
+            />
+
+            <TextField
+              id="upp-address"
+              label="Address"
+              type="text"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="Enter address..."
+            />
+
+            <TextField
+              id="upp-allergies"
+              label="Allergies (Optional)"
+              type="text"
+              value={allergies}
+              onChange={(e) => setAllergies(e.target.value)}
+              placeholder="Enter allergies or medical notes..."
+            />
           </div>
 
-          {/* Allergies */}
-          <div className="upp-question-block">
-            <div className="upp-outlined-field upp-allergies-field">
-              <label htmlFor="upp-allergies" className="upp-outlined-label">
-                Allergies (Optional)
-              </label>
-              <textarea
-                id="upp-allergies"
-                rows={3}
-                className="upp-textarea-input"
-                value={allergies}
-                onChange={(e) => setAllergies(e.target.value)}
-                placeholder="Enter allergies or medical notes..."
-              />
-            </div>
+          {/* Footer using shared Button */}
+          <div className="upp-footer">
+            <Button
+              type="button"
+              variant="text"
+              size="sm"
+              onClick={onClose}
+            >
+              Cancel
+            </Button>
+
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              icon={<Check size={18} strokeWidth={2.4} />}
+            >
+              Save Changes
+            </Button>
           </div>
-        </div>
-
-        {/* Footer */}
-        <div className="upp-footer">
-          <button type="button" onClick={onClose} className="upp-btn-cancel">
-            Cancel
-          </button>
-
-          <button type="submit" className="upp-btn-checkin">
-            <Check size={18} strokeWidth={2.4} />
-            <span>Save Changes</span>
-          </button>
-        </div>
-      </form>
+        </form>
+      </Dialog>
 
       {showWipModal && (
         <WipModal requireConfirm={false} onClose={handleWipClose} />
       )}
-    </div>
+    </>
   );
 }
 
