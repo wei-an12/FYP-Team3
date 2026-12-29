@@ -1,4 +1,3 @@
-import Button from "./Button";
 import "./KpiCard.css";
 
 export default function KpiCard({
@@ -6,8 +5,6 @@ export default function KpiCard({
   value,
   icon,
   tone = "primary",
-  actionLabel,
-  onAction,
 }) {
   return (
     <div className={`kpi-card kpi-card--${tone}`}>
@@ -18,16 +15,6 @@ export default function KpiCard({
         <span className="body-sm kpi-card__label">{label}</span>
         <strong className="headline-sm kpi-card__value">{value}</strong>
       </div>
-      {actionLabel && onAction && (
-        <Button
-          size="xs"
-          variant="text"
-          onClick={onAction}
-          className="kpi-card__action"
-        >
-          {actionLabel}
-        </Button>
-      )}
     </div>
   );
 }
