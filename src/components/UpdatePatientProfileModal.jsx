@@ -1,7 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Check, IdCard, X } from "lucide-react";
 import Button from "./Button";
-import Dialog from "./Dialog";
 import TextField from "./TextField";
 import WipModal from "./WipModal";
 import "./UpdatePatientProfileModal.css";
@@ -38,6 +37,19 @@ function UpdatePatientProfileModal({
   const [address, setAddress] = useState(patient.address ?? "");
   const [allergies, setAllergies] = useState(patient.allergies ?? "");
 
+  useEffect(() => {
+    if (showWipModal) return;
+
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        onClose?.();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose, showWipModal]);
+
   const handleWipClose = () => {
     setShowWipModal(false);
     onClose?.();
@@ -73,106 +85,116 @@ function UpdatePatientProfileModal({
 
   return (
     <>
-      <Dialog
-        open={!showWipModal}
-        onClose={onClose}
-        cancelLabel=""
-        confirmLabel=""
-        className="upp-dialog"
-      >
-        <form className="upp-form" onSubmit={handleSubmit} noValidate>
-          {/* Header */}
-          <div className="upp-header">
-            <div className="upp-identity">
-              <div className="upp-avatar" aria-hidden="true">
-                <IdCard size={28} strokeWidth={2.2} />
-              </div>
+      {!showWipModal && (
+        <div
+          className="upp-scrim"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Edit Patient Profile"
+          onClick={onClose}
+        >
+          <div
+            className="upp-dialog"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <form className="upp-form" onSubmit={handleSubmit} noValidate>
+              {/* Header */}
+              <div className="upp-header">
+                <div className="upp-identity">
+                  <div className="upp-avatar" aria-hidden="true">
+                    <IdCard size={28} strokeWidth={2.2} />
+                  </div>
 
-              <div className="upp-identity-text">
-                <div className="upp-badges">
-                  {patient.queueNumber && (
-                    <span className="upp-badge upp-badge-meta">
-                      {patient.queueNumber}
-                    </span>
-                  )}
-                  {patient.age != null && (
-                    <span className="upp-badge upp-badge-meta">
-                      {patient.age} y.o
-                    </span>
-                  )}
+                  <div className="upp-identity-text">
+                    <div className="upp-badges">
+                      {patient.queueNumber && (
+                        <span className="upp-badge upp-badge-meta">
+                          {patient.queueNumber}
+                        </span>
+                      )}
+                      {patient.age != null && (
+                        <span className="upp-badge upp-badge-meta">
+                          {patient.age} y.o
+                        </span>
+                      )}
+                    </div>
+                    <h1 className="upp-name">{patient.name}</h1>
+                  </div>
                 </div>
-                <h1 className="upp-name">{patient.name}</h1>
+
+                <Button
+                  type="button"
+                  variant="text"
+                  color="primary"
+                  size="xs"
+                  onClick={onClose}
+                  className="upp-close-btn"
+                  aria-label="Close edit patient profile modal"
+                >
+                  <X size={20} strokeWidth={2.4} />
+                </Button>
               </div>
-            </div>
 
-            <Button
-              type="button"
-              variant="text"
-              size="xs"
-              onClick={onClose}
-              className="upp-close-btn"
-              aria-label="Close edit patient profile modal"
-            >
-              <X size={20} strokeWidth={2.4} />
-            </Button>
+              {/* Form Fields using shared TextField */}
+              <div className="upp-fields">
+                <TextField
+                  id="upp-mobile"
+                  label="Mobile Number"
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={8}
+                  leadingIcon={<span>{initialPhone.prefix}</span>}
+                  value={mobile}
+                  error={phoneError || false}
+                  onChange={handlePhoneChange}
+                  placeholder="99999999"
+                />
+
+                <TextField
+                  id="upp-address"
+                  label="Address"
+                  type="text"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="Enter address..."
+                />
+
+                <TextField
+                  id="upp-allergies"
+                  label="Allergies (Optional)"
+                  type="text"
+                  value={allergies}
+                  onChange={(e) => setAllergies(e.target.value)}
+                  placeholder="Enter allergies or medical notes..."
+                />
+              </div>
+
+              {/* Footer using shared Button */}
+              <div className="upp-footer">
+                <Button
+                  type="button"
+                  variant="text"
+                  color="primary"
+                  size="sm"
+                  onClick={onClose}
+                >
+                  Cancel
+                </Button>
+
+                <Button
+                  type="submit"
+                  variant="filled"
+                  color="primary"
+                  size="sm"
+                  icon={<Check size={18} strokeWidth={2.4} />}
+                >
+                  Save Changes
+                </Button>
+              </div>
+            </form>
           </div>
-
-          {/* Form Fields using shared TextField */}
-          <div className="upp-fields">
-            <TextField
-              id="upp-mobile"
-              label="Mobile Number"
-              type="tel"
-              inputMode="numeric"
-              maxLength={8}
-              leadingIcon={<span>{initialPhone.prefix}</span>}
-              value={mobile}
-              error={phoneError || false}
-              onChange={handlePhoneChange}
-              placeholder="99999999"
-            />
-
-            <TextField
-              id="upp-address"
-              label="Address"
-              type="text"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder="Enter address..."
-            />
-
-            <TextField
-              id="upp-allergies"
-              label="Allergies (Optional)"
-              type="text"
-              value={allergies}
-              onChange={(e) => setAllergies(e.target.value)}
-              placeholder="Enter allergies or medical notes..."
-            />
-          </div>
-
-          {/* Footer using shared Button */}
-          <div className="upp-footer">
-            <Button
-              type="button"
-              variant="text"
-              size="sm"
-              onClick={onClose}
-            >
-              Cancel
-            </Button>
-
-            <Button
-              type="submit"
-              variant="primary"
-              size="sm"
-              icon={<Check size={18} strokeWidth={2.4} />}
-            >
-              Save Changes
-            </Button>
-          </div>
-        </form>
-      </Dialog>
+        </div>
+      )}
 
       {showWipModal && (
         <WipModal requireConfirm={false} onClose={handleWipClose} />
