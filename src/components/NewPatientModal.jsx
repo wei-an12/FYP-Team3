@@ -1,9 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Check, ChevronDown, UserRoundPlus, X } from "lucide-react";
 import Button from "./Button";
-import Dialog from "./Dialog";
 import TextField from "./TextField";
-import WipModal from "./WipModal";
 import DiscardModal from "./DiscardModal";
 import "./NewPatientModal.css";
 
@@ -41,7 +39,6 @@ function NewPatientModal({
   onClose,
   onCreate,
 }) {
-  const [showWipModal, setShowWipModal] = useState(false);
   const [showDiscardModal, setShowDiscardModal] = useState(false);
 
   const [fullName, setFullName] = useState(initialValues.fullName ?? "");
@@ -59,15 +56,21 @@ function NewPatientModal({
 
   const [errors, setErrors] = useState({});
 
-  const requestDiscard = () => {
-    if (!showWipModal) {
-      setShowDiscardModal(true);
-    }
-  };
+  useEffect(() => {
+    if (showDiscardModal) return;
 
-  const handleWipClose = () => {
-    setShowWipModal(false);
-    onClose?.();
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setShowDiscardModal(true);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [showDiscardModal]);
+
+  const requestDiscard = () => {
+    setShowDiscardModal(true);
   };
 
   const handleDiscardCancel = () => {
@@ -131,176 +134,191 @@ function NewPatientModal({
       allergies: allergies.trim(),
     });
 
-    setShowWipModal(true);
+    onClose?.();
   };
 
   return (
     <>
-      <Dialog
-        open={!showWipModal && !showDiscardModal}
-        onClose={requestDiscard}
-        closeOnBackdropClick
-        cancelLabel=""
-        confirmLabel=""
-        className="np-dialog"
-      >
-        <form className="np-form" onSubmit={handleSubmit} noValidate>
-          {/* Header */}
-          <div className="np-header">
-            <div className="np-avatar" aria-hidden="true">
-              <UserRoundPlus size={24} strokeWidth={2.2} />
-            </div>
+      {!showDiscardModal && (
+        <div
+          className="np-scrim"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Register New Patient"
+          onClick={requestDiscard}
+        >
+          <div
+            className="np-dialog"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <form className="np-form" onSubmit={handleSubmit} noValidate>
+              {/* Header */}
+              <div className="np-header">
+                <div className="np-avatar" aria-hidden="true">
+                  <UserRoundPlus size={24} strokeWidth={2.2} />
+                </div>
 
-            <div className="np-close-wrap">
-              <Button
-                type="button"
-                variant="text"
-                size="xs"
-                onClick={requestDiscard}
-                aria-label="Close register new patient modal"
-              >
-                <X size={20} strokeWidth={2.4} />
-              </Button>
-            </div>
-          </div>
+                <div className="np-close-wrap">
+                  <Button
+                    type="button"
+                    variant="text"
+                    color="primary"
+                    size="xs"
+                    onClick={requestDiscard}
+                    aria-label="Close register new patient modal"
+                  >
+                    <X size={20} strokeWidth={2.4} />
+                  </Button>
+                </div>
+              </div>
 
-          <div className="np-title-block">
-            <h1 className="np-title">Register New Patient</h1>
-            <p className="np-subtitle">
-              Create a walk-in patient record for portal access and visits
-            </p>
-          </div>
+              <div className="np-title-block">
+                <h1 className="np-title">Register New Patient</h1>
+                <p className="np-subtitle">
+                  Create a walk-in patient record for portal access and visits
+                </p>
+              </div>
 
-          {/* Form Fields using shared TextField */}
-          <div className="np-fields">
-            <TextField
-              id="np-fullname"
-              label="Full Name (as per NRIC)"
-              type="text"
-              value={fullName}
-              error={errors.fullName || false}
-              onChange={(e) => {
-                setFullName(e.target.value);
-                if (errors.fullName) setErrors((p) => ({ ...p, fullName: "" }));
-              }}
-            />
-
-            <TextField
-              id="np-nric"
-              label="NRIC"
-              type="text"
-              value={nric}
-              error={errors.nric || false}
-              onChange={(e) => {
-                setNric(e.target.value.toUpperCase());
-                if (errors.nric) setErrors((p) => ({ ...p, nric: "" }));
-              }}
-            />
-
-            <TextField
-              id="np-dob"
-              label="Date Of Birth"
-              type="text"
-              inputMode="numeric"
-              value={dob}
-              error={errors.dob || false}
-              supportingText="Format: DD/MM/YYYY"
-              onChange={handleDobChange}
-            />
-
-            <TextField
-              id="np-mobile"
-              label="Mobile Number"
-              type="tel"
-              inputMode="numeric"
-              maxLength={8}
-              leadingIcon={<span>+65</span>}
-              value={mobile}
-              error={errors.mobile || false}
-              onChange={handlePhoneChange}
-            />
-
-            {/* Gender Dropdown styled to match TextField */}
-            <div className="np-field-group">
-              <div
-                className={`np-select-box ${errors.gender ? "is-error" : ""}`}
-              >
-                <label
-                  htmlFor="np-gender"
-                  className={`np-select-label ${gender ? "is-floating" : ""}`}
-                >
-                  Gender
-                </label>
-                <select
-                  id="np-gender"
-                  className="np-select-input"
-                  value={gender}
+              {/* Form Fields using shared TextField */}
+              <div className="np-fields">
+                <TextField
+                  id="np-fullname"
+                  label="Full Name (as per NRIC)"
+                  type="text"
+                  value={fullName}
+                  error={errors.fullName || false}
                   onChange={(e) => {
-                    setGender(e.target.value);
-                    if (errors.gender) setErrors((p) => ({ ...p, gender: "" }));
+                    setFullName(e.target.value);
+                    if (errors.fullName) {
+                      setErrors((p) => ({ ...p, fullName: "" }));
+                    }
                   }}
-                >
-                  <option value="" disabled hidden />
-                  <option value="Female">Female</option>
-                  <option value="Male">Male</option>
-                  <option value="Other">Other</option>
-                </select>
-                <ChevronDown
-                  size={20}
-                  className="np-select-icon"
-                  aria-hidden="true"
+                />
+
+                <TextField
+                  id="np-nric"
+                  label="NRIC"
+                  type="text"
+                  value={nric}
+                  error={errors.nric || false}
+                  onChange={(e) => {
+                    setNric(e.target.value.toUpperCase());
+                    if (errors.nric) setErrors((p) => ({ ...p, nric: "" }));
+                  }}
+                />
+
+                <TextField
+                  id="np-dob"
+                  label="Date Of Birth"
+                  type="text"
+                  inputMode="numeric"
+                  value={dob}
+                  error={errors.dob || false}
+                  supportingText="Format: DD/MM/YYYY"
+                  onChange={handleDobChange}
+                />
+
+                <TextField
+                  id="np-mobile"
+                  label="Mobile Number"
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={8}
+                  leadingIcon={<span>+65</span>}
+                  value={mobile}
+                  error={errors.mobile || false}
+                  onChange={handlePhoneChange}
+                />
+
+                {/* Gender Dropdown styled to match TextField */}
+                <div className="np-field-group">
+                  <div
+                    className={`np-select-box ${errors.gender ? "is-error" : ""}`}
+                  >
+                    <label
+                      htmlFor="np-gender"
+                      className={`np-select-label ${gender ? "is-floating" : ""}`}
+                    >
+                      Gender
+                    </label>
+                    <select
+                      id="np-gender"
+                      className="np-select-input"
+                      value={gender}
+                      onChange={(e) => {
+                        setGender(e.target.value);
+                        if (errors.gender) {
+                          setErrors((p) => ({ ...p, gender: "" }));
+                        }
+                      }}
+                    >
+                      <option value="" disabled hidden />
+                      <option value="Female">Female</option>
+                      <option value="Male">Male</option>
+                      <option value="Other">Other</option>
+                    </select>
+                    <ChevronDown
+                      size={20}
+                      className="np-select-icon"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  {errors.gender && (
+                    <p className="np-error-text" role="alert">
+                      {errors.gender}
+                    </p>
+                  )}
+                </div>
+
+                <TextField
+                  id="np-address"
+                  label="Address"
+                  type="text"
+                  value={address}
+                  error={errors.address || false}
+                  onChange={(e) => {
+                    setAddress(e.target.value);
+                    if (errors.address) {
+                      setErrors((p) => ({ ...p, address: "" }));
+                    }
+                  }}
+                />
+
+                <TextField
+                  id="np-allergies"
+                  label="Allergies / Medical Notes (Optional)"
+                  type="text"
+                  value={allergies}
+                  onChange={(e) => setAllergies(e.target.value)}
                 />
               </div>
-              {errors.gender && (
-                <p className="np-error-text" role="alert">
-                  {errors.gender}
-                </p>
-              )}
-            </div>
 
-            <TextField
-              id="np-address"
-              label="Address"
-              type="text"
-              value={address}
-              error={errors.address || false}
-              onChange={(e) => {
-                setAddress(e.target.value);
-                if (errors.address) setErrors((p) => ({ ...p, address: "" }));
-              }}
-            />
+              {/* Footer using shared Button */}
+              <div className="np-footer">
+                <Button
+                  type="button"
+                  variant="text"
+                  color="primary"
+                  size="sm"
+                  onClick={requestDiscard}
+                >
+                  Cancel
+                </Button>
 
-            <TextField
-              id="np-allergies"
-              label="Allergies / Medical Notes (Optional)"
-              type="text"
-              value={allergies}
-              onChange={(e) => setAllergies(e.target.value)}
-            />
+                <Button
+                  type="submit"
+                  variant="filled"
+                  color="primary"
+                  size="sm"
+                  icon={<Check size={18} strokeWidth={2.4} />}
+                >
+                  Create
+                </Button>
+              </div>
+            </form>
           </div>
-
-          {/* Footer using shared Button */}
-          <div className="np-footer">
-            <Button
-              type="button"
-              variant="text"
-              size="sm"
-              onClick={requestDiscard}
-            >
-              Cancel
-            </Button>
-
-            <Button
-              type="submit"
-              variant="primary"
-              size="sm"
-              icon={<Check size={18} strokeWidth={2.4} />}
-            >
-              Create
-            </Button>
-          </div>
-        </form>
-      </Dialog>
+        </div>
+      )}
 
       {showDiscardModal && (
         <DiscardModal
@@ -308,10 +326,6 @@ function NewPatientModal({
           onCancel={handleDiscardCancel}
           onConfirm={handleDiscardConfirm}
         />
-      )}
-
-      {showWipModal && (
-        <WipModal requireConfirm={false} onClose={handleWipClose} />
       )}
     </>
   );
