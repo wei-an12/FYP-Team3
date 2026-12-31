@@ -1,12 +1,28 @@
-/* Scoped overrides to keep Dialog.css and Button.css untouched */
-.dialog-scrim .dialog.discard-dialog {
+/* Standalone backdrop replacing removed Dialog shell */
+.discard-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background-color: rgba(15, 23, 42, 0.45);
+  box-sizing: border-box;
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+.discard-dialog {
   position: relative;
+  width: 100%;
   max-width: 460px;
   padding: 32px 36px 28px;
   border-radius: 24px;
   background-color: #ffffff;
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
   text-align: left;
+  box-sizing: border-box;
 }
 
 .discard-content {
@@ -52,14 +68,4 @@
   align-items: center;
   justify-content: flex-end;
   gap: 12px;
-}
-
-/* Override shared Button primary color just for the destructive Discard action */
-.btn.discard-btn-confirm {
-  background-color: #c81e1e;
-  color: #ffffff;
-}
-
-.btn.discard-btn-confirm:hover:not(:disabled) {
-  background-color: #9b1c1c;
 }
