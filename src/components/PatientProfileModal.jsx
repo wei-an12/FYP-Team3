@@ -17,11 +17,24 @@ const INITIAL_PATIENT = {
   allergies: "Mango",
 };
 
-function PatientProfileModal({ onClose, patientData = INITIAL_PATIENT }) {
+function PatientProfileModal({
+  onClose,
+  onSave,
+  patientData = INITIAL_PATIENT,
+}) {
+  console.log("[PatientProfileModal] Received patientData:", patientData);
+
   const modalRef = useRef(null);
   const [patient, setPatient] = useState(patientData);
   const [isEditing, setIsEditing] = useState(false);
   const [showWipModal, setShowWipModal] = useState(false);
+
+  useEffect(() => {
+    console.log("[PatientProfileModal] Syncing patient state:", patientData);
+    setPatient(patientData);
+    setIsEditing(false);
+    setShowWipModal(false);
+  }, [patientData]);
 
   const hasSubModal = isEditing || showWipModal;
 
@@ -44,12 +57,15 @@ function PatientProfileModal({ onClose, patientData = INITIAL_PATIENT }) {
   const formattedMobile = `+65 ${String(patient.mobile || "").replace(/^\+65\s*/, "")}`;
 
   const handleSaveProfile = (updated) => {
-    setPatient((prev) => ({
-      ...prev,
+    const nextPatient = {
+      ...patient,
       mobile: String(updated.mobile || "").replace(/^\+65\s*/, ""),
       address: updated.address,
       allergies: updated.allergies,
-    }));
+    };
+    console.log("[PatientProfileModal] Saving nextPatient:", nextPatient);
+    setPatient(nextPatient);
+    onSave?.(nextPatient);
     setIsEditing(false);
     setShowWipModal(true);
   };
@@ -90,6 +106,7 @@ function PatientProfileModal({ onClose, patientData = INITIAL_PATIENT }) {
                 <Button
                   type="button"
                   variant="text"
+                  color="primary"
                   size="xs"
                   onClick={onClose}
                   aria-label="Close patient profile"
@@ -136,12 +153,19 @@ function PatientProfileModal({ onClose, patientData = INITIAL_PATIENT }) {
 
             {/* Footer Actions */}
             <div className="pp-footer">
-              <Button type="button" variant="outline" size="sm" onClick={onClose}>
+              <Button
+                type="button"
+                variant="outlined"
+                color="primary"
+                size="sm"
+                onClick={onClose}
+              >
                 Close
               </Button>
               <Button
                 type="button"
-                variant="primary"
+                variant="filled"
+                color="primary"
                 size="sm"
                 icon={<Pencil size={16} />}
                 onClick={() => setIsEditing(true)}

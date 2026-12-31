@@ -8,7 +8,7 @@
   justify-content: center;
   align-items: center;
   padding: 20px;
-  z-index: 50;
+  z-index: 1000;
 }
 
 .pp-modal {
@@ -24,7 +24,6 @@
   gap: 24px;
   box-sizing: border-box;
 }
-
 
 /* Header */
 .pp-header {
@@ -117,10 +116,6 @@
   gap: 6px;
 }
 
-.pp-field-full {
-  grid-column: 1 / -1;
-}
-
 .pp-label {
   font-size: 15px;
   font-weight: 500;
@@ -135,73 +130,11 @@
   word-break: break-word;
 }
 
-.pp-input {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 9px 12px;
-  border-radius: 8px;
-  border: 1px solid #b9c5ba;
-  background-color: #ffffff;
-  color: #181c19;
-  font-size: 15px;
-  font-family: inherit;
-}
-
-.pp-input:focus {
-  outline: none;
-  border-color: #2f6b4b;
-  box-shadow: 0 0 0 3px rgba(47, 107, 75, 0.18);
-}
-
 /* Footer Buttons */
 .pp-footer {
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: 14px;
-}
-
-.pp-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 46px;
-  padding: 0 24px;
-  border-radius: 14px;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.pp-btn-outline {
-  background-color: #ffffff;
-  color: #1f2937;
-  border: 1.5px solid #cbd5cf;
-}
-
-.pp-btn-outline:hover {
-  background-color: #f4f7f5;
-}
-
-.pp-btn-primary {
-  background-color: #2f6b4b;
-  color: #ffffff;
-  border: none;
-}
-
-.pp-btn-primary:hover {
-  background-color: #25563c;
-}
-
-.dialog-scrim .dialog.pp-edit-dialog {
-  max-width: 480px;
-}
-
-.pp-edit-fields {
-  display: flex;
-  flex-direction: column;
   gap: 14px;
 }
 
