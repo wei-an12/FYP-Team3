@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import Button from './Button';
 import PatientSearchBox from './PatientSearchBox';
-import PatientProfileModal from './PatientProfileModal';
+import PatientProfileModal from '../patient/PatientProfileModal';
 import './PatientDirectory.css';
 
 export default function PatientDirectory({ patients = [], onUpdatePatient }) {

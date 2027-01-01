@@ -1,8 +1,8 @@
 import { useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
-import Button from './Button';
-import TextField from './TextField';
-import DiscardModal from './DiscardModal';
+import Button from '../ui/Button';
+import TextField from '../ui/TextField';
+import DiscardModal from '../modals/DiscardModal';
 import './NewStaffModal.css';
 
 const COUNTRY_CODE = '+65';

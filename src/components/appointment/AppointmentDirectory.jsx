@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Calendar, ChevronLeft, ChevronRight, Phone } from 'lucide-react';
 import Button from './Button';
-import PatientSearchBox from './PatientSearchBox';
-import PatientAppointmentModal from './PatientAppointmentModal';
+import PatientSearchBox from '../PatientSearchBox';
+import PatientAppointmentModal from '../PatientAppointmentModal';
 import './AppointmentDirectory.css';
 
 const STATUS_TABS = [

@@ -1,6 +1,6 @@
 import { useEffect, useId } from 'react';
 import { createPortal } from 'react-dom';
-import Button from './Button';
+import Button from '../ui/Button';
 import './DiscardModal.css';
 
 export default function DiscardModal({
