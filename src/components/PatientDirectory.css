@@ -1,0 +1,145 @@
+.pd-card {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 24px;
+  background-color: var(--color-surface-container-lowest, #ffffff);
+  border: 1px solid var(--color-outline-variant, #c1c9bf);
+  border-radius: 16px;
+}
+
+.pd-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.pd-header__text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pd-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-on-surface, #181d19);
+}
+
+.pd-subtitle {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-on-surface-variant, #414942);
+}
+
+.pd-search {
+  width: 100%;
+  max-width: 340px;
+}
+
+.pd-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pd-tab {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--color-outline-variant, #d4dbd3);
+  background-color: transparent;
+  color: var(--color-on-surface-variant, #3f4941);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.pd-tab.is-active {
+  background-color: #d7e8dc;
+  border-color: #d7e8dc;
+  color: #1c3b28;
+  font-weight: 600;
+}
+
+.pd-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.pd-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.pd-table th {
+  text-align: left;
+  padding: 12px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-on-surface-variant, #414942);
+  background-color: var(--color-surface-container-low, #f0f5ee);
+  border-bottom: 1px solid var(--color-outline-variant, #c1c9bf);
+}
+
+.pd-table td {
+  padding: 14px 14px;
+  font-size: 13px;
+  color: var(--color-on-surface, #181d19);
+  border-bottom: 1px solid var(--color-outline-variant, #e0e5df);
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.pd-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Column proportions so nothing wraps awkwardly */
+.pd-table th:nth-child(1),
+.pd-table td:nth-child(1) {
+  width: 13%;
+}
+
+.pd-table th:nth-child(2),
+.pd-table td:nth-child(2) {
+  width: 22%;
+}
+
+.pd-table th:nth-child(3),
+.pd-table td:nth-child(3) {
+  width: 16%;
+}
+
+.pd-table th:nth-child(4),
+.pd-table td:nth-child(4) {
+  width: 12%;
+}
+
+.pd-table th:nth-child(5),
+.pd-table td:nth-child(5) {
+  width: 16%;
+}
+
+.pd-table th:nth-child(6),
+.pd-table td:nth-child(6) {
+  width: 9%;
+}
+
+.pd-table th:nth-child(7),
+.pd-table td:nth-child(7) {
+  width: 12%;
+}
+
+@media (max-width: 960px) {
+  .pd-table {
+    min-width: 760px;
+    table-layout: auto;
+  }
+}

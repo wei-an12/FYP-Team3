@@ -1,0 +1,107 @@
+/* Scope width override to keep Dialog.css untouched */
+.dialog-scrim .dialog.upp-dialog {
+  max-width: 620px;
+  padding: 24px 32px 22px;
+  background-color: #ffffff;
+}
+
+.upp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Header */
+.upp-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.upp-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.upp-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background-color: #d6e7da;
+  color: #264d36;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.upp-identity-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.upp-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.upp-badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 999px;
+  line-height: 1.2;
+}
+
+.upp-badge-meta {
+  background-color: #d6e7da;
+  color: #2f5a40;
+}
+
+.upp-name {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  color: #111827;
+  line-height: 1.15;
+}
+
+.upp-close-btn {
+  flex-shrink: 0;
+}
+
+/* Fields */
+.upp-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Footer Actions */
+.upp-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+@media (max-width: 600px) {
+  .dialog-scrim .dialog.upp-dialog {
+    padding: 20px 18px;
+    border-radius: 22px;
+  }
+
+  .upp-name {
+    font-size: 22px;
+  }
+
+  .upp-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+}

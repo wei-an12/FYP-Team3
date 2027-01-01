@@ -1,0 +1,44 @@
+.active-appt-card {
+  max-width: 512px;
+  margin: 0 auto;
+  padding: 24px;
+  background-color: var(--color-surface-container-low, #fffbeb);
+  color: var(--color-on-surface, #1f2937);
+  border: 1px solid var(--color-outline-variant, #fde68a);
+  border-radius: 20px;
+}
+
+.active-appt-title {
+  margin: 0;
+  color: var(--color-on-surface);
+}
+
+.active-appt-desc {
+  margin: 8px 0 0;
+  color: var(--color-on-surface-variant);
+}
+
+.active-appt-details {
+  margin-top: 16px;
+  padding: 16px;
+  background-color: var(--color-surface-container-lowest, #ffffff);
+  border: 1px solid var(--color-outline-variant, #e5e7eb);
+  border-radius: 12px;
+}
+
+.active-appt-details p {
+  margin: 0 0 6px;
+}
+
+.active-appt-details p:last-child {
+  margin-bottom: 0;
+}
+
+.active-appt-success {
+  margin: 14px 0 0;
+  color: var(--color-primary, #047857);
+}
+
+.active-appt-actions {
+  margin-top: 20px;
+}

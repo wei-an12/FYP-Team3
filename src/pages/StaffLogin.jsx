@@ -4,8 +4,8 @@ import { supabase, otpClient } from '../lib/supabaseClient';
 import { getDashboardByRole, normalizeStaffRole } from '../lib/staffRoutes';
 import Button from '../components/Button';
 import TextField from '../components/TextField';
-import Dialog from '../components/Dialog';
-import OtpInput from '../components/OtpInput';
+import OtpModal from '../components/OtpModal';
+import Tag from '../components/Tag';
 import clinicLogo from '../assets/logo-horizontal.svg';
 import './Auth.css';
 
@@ -98,7 +98,7 @@ export default function StaffLogin() {
   const [signingIn, setSigningIn] = useState(false);
 
   // Step 2: Staff Phone OTP Dialog
-  const [otpDialogOpen, setOtpDialogOpen] = useState(false);
+  const [otpModalOpen, setotpModalOpen] = useState(false);
   const [pendingStaffId, setPendingStaffId] = useState('');
   const [pendingStaffRole, setPendingStaffRole] = useState('');
   const [staffPhone, setStaffPhone] = useState('');
@@ -230,7 +230,7 @@ export default function StaffLogin() {
     setStaffPhone(formattedPhone);
     resetOtpState();
     setResendTimer(60);
-    setOtpDialogOpen(true);
+    setotpModalOpen(true);
   };
 
   const verifyOtpCode = async (codeToVerify) => {
@@ -267,7 +267,7 @@ export default function StaffLogin() {
         ? requestedFrom
         : roleDashboard;
 
-    setOtpDialogOpen(false);
+    setotpModalOpen(false);
     navigate(destination, { replace: true });
   };
 
@@ -308,9 +308,9 @@ export default function StaffLogin() {
   };
 
   // Cancel revokes the Step 1 session so 2FA cannot be skipped
-  const handleCloseOtpDialog = async () => {
+  const handleCloseotpModal = async () => {
     if (verifyingOtp) return;
-    setOtpDialogOpen(false);
+    setotpModalOpen(false);
     resetOtpState();
     setPendingStaffId('');
     setPendingStaffRole('');
@@ -337,7 +337,9 @@ export default function StaffLogin() {
               alt="TCM Clinic"
               className="auth-card__logo"
             />
-            <span className="auth-badge label-md">Staff Portal</span>
+            <Tag color="secondary" size="md" shape="pill" className="auth-badge">
+              Staff Portal
+            </Tag>
             <h1 className="headline-sm auth-card__title">Staff Sign In</h1>
             <p className="body-md auth-card__subtitle">
               Sign in with your clinic credentials to manage appointments and patient care.
@@ -367,7 +369,7 @@ export default function StaffLogin() {
                 }}
                 error={emailState.error}
                 supportingText={emailState.supportingText}
-                disabled={signingIn || otpDialogOpen}
+                disabled={signingIn || otpModalOpen}
                 required
               />
             </div>
@@ -393,7 +395,7 @@ export default function StaffLogin() {
                 onTrailingIconClick={() => setShowPassword((prev) => !prev)}
                 error={passwordState.error}
                 supportingText={passwordState.supportingText}
-                disabled={signingIn || otpDialogOpen}
+                disabled={signingIn || otpModalOpen}
                 required
               />
             </div>
@@ -401,9 +403,9 @@ export default function StaffLogin() {
             <Button
               type="submit"
               size="md"
-              variant="primary"
+              variant="filled"
               className="auth-submit-btn"
-              disabled={signingIn || otpDialogOpen || !isFormValid}
+              disabled={signingIn || otpModalOpen || !isFormValid}
               icon={<i className="fa-solid fa-right-to-bracket" aria-hidden="true" />}
             >
               {signingIn ? 'Verifying Credentials...' : 'Continue'}
@@ -420,50 +422,30 @@ export default function StaffLogin() {
       </main>
 
       {/* Step 2: Staff Phone 6-Box OTP Dialog */}
-      <Dialog
-        open={otpDialogOpen}
-        onClose={handleCloseOtpDialog}
-        closeOnBackdropClick={false}
-        icon={<i className="fa-solid fa-shield-halved" aria-hidden="true" />}
-        title="Two-Step Verification"
-        supportingText={`We sent a 6-digit SMS code to your registered number ${maskPhone(staffPhone)}`}
+      <OtpModal
+        open={otpModalOpen}
+        onClose={handleCloseotpModal}
+        title="2-Step Verification"
+        subtitle={
+          <>
+            We sent a 6-digit SMS code to your registered number
+            <br />
+            {maskPhone(staffPhone)}
+          </>
+        }
+        length={6}
+        value={otpDigits}
+        onChange={handleOtpChange}
+        onBlur={() => setOtpTouched(true)}
+        error={otpState.error}
+        supportingText={otpState.supportingText}
+        resendTimer={resendTimer}
+        onResend={handleResendOtp}
         cancelLabel="Cancel"
         confirmLabel={verifyingOtp ? 'Verifying...' : 'Verify & Sign In'}
-        confirmIcon={<i className="fa-solid fa-check" aria-hidden="true" />}
         onConfirm={handleVerifyOtp}
         loading={verifyingOtp}
-      >
-        <form onSubmit={handleVerifyOtp} noValidate>
-          <OtpInput
-            length={6}
-            value={otpDigits}
-            onChange={handleOtpChange}
-            onBlur={() => setOtpTouched(true)}
-            error={otpState.error}
-            supportingText={otpState.supportingText}
-            disabled={verifyingOtp}
-            autoFocus
-          />
-          <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
-        </form>
-
-        <div className="auth-resend">
-          {resendTimer > 0 ? (
-            <span className="body-sm auth-resend__wait">
-              Resend code in {resendTimer}s
-            </span>
-          ) : (
-            <button
-              type="button"
-              onClick={handleResendOtp}
-              className="auth-text-btn label-lg"
-              disabled={verifyingOtp}
-            >
-              Resend SMS Code
-            </button>
-          )}
-        </div>
-      </Dialog>
+      />
     </div>
   );
 }
