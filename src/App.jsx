@@ -3,10 +3,10 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { supabase } from './lib/supabaseClient';
 import { getDashboardByRole, normalizeStaffRole } from './lib/staffRoutes';
 import Landing from './pages/Landing';
-import PatientLogin from './pages/PatientLogin';
-import StaffLogin from './pages/StaffLogin';
-import PatientDashboard from './pages/PatientDashboard';
-import AdminDashboard from './pages/AdminDashboard';
+import PatientLogin from './pages/auth/PatientLogin';
+import StaffLogin from './pages/auth/StaffLogin';
+import PatientDashboard from './pages/patient/PatientDashboard';
+import AdminDashboard from './pages/admin/AdminDashboard';
 
 function StaffRoleGuard({ requiredRole, children }) {
   const location = useLocation();

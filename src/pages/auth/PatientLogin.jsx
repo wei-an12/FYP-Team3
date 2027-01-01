@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { supabase } from '../lib/supabaseClient';
-import Button from '../components/Button';
-import TextField from '../components/TextField';
-import OtpModal from '../components/OtpModal';
-import Tag from '../components/Tag';
-import clinicLogo from '../assets/logo-horizontal.svg';
+import { supabase } from '../../lib/supabaseClient';
+import Button from '../../components/ui/Button';
+import TextField from '../../components/ui/TextField';
+import OtpModal from '../../components/modals/OtpModal';
+import Tag from '../../components/ui/Tag';
+import clinicLogo from '../../assets/logo-horizontal.svg';
 import './Auth.css';
 
 const COUNTRY_CODE = '+65';
