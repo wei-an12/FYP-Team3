@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import './NotificationBanner.css';
 
@@ -35,20 +35,50 @@ export default function NotificationBanner({
     : VARIANT_CONFIG.success;
 
   const autoCloseMs = duration !== undefined ? duration : config.defaultDuration;
+  const hasAutoClose = typeof autoCloseMs === 'number' && autoCloseMs > 0;
+  const resetKey = `${variant}|${autoCloseMs}|${title ?? ''}|${message ?? ''}`;
+
+  const onCloseRef = useRef(onClose);
+  const remainingRef = useRef(hasAutoClose ? autoCloseMs : 0);
 
   useEffect(() => {
-    if (!open || !autoCloseMs || autoCloseMs <= 0 || isPaused) return;
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  // Reset pause state and remaining duration whenever the banner closes, opens, or changes content
+  useEffect(() => {
+    if (!open) {
+      setIsPaused(false);
+    }
+    remainingRef.current = hasAutoClose ? autoCloseMs : 0;
+  }, [open, hasAutoClose, autoCloseMs, resetKey]);
+
+  // Pause and resume with the exact remaining time so JS close stays synced with the CSS bar
+  useEffect(() => {
+    if (!open || !hasAutoClose || isPaused) return;
+
+    const startedAt = Date.now();
     const timer = setTimeout(() => {
-      onClose?.();
-    }, autoCloseMs);
-    return () => clearTimeout(timer);
-  }, [open, autoCloseMs, isPaused, onClose]);
+      remainingRef.current = 0;
+      onCloseRef.current?.();
+    }, remainingRef.current);
+
+    return () => {
+      clearTimeout(timer);
+      remainingRef.current = Math.max(
+        0,
+        remainingRef.current - (Date.now() - startedAt)
+      );
+    };
+  }, [open, hasAutoClose, isPaused, resetKey]);
 
   if (!open) return null;
 
   return createPortal(
     <div
-      className={`notification-banner ${config.className}`}
+      className={`notification-banner ${config.className}${
+        isPaused ? ' is-paused' : ''
+      }`}
       role={config.role}
       aria-live={config.ariaLive}
       onMouseEnter={() => setIsPaused(true)}
@@ -75,6 +105,16 @@ export default function NotificationBanner({
       >
         <i className="fa-solid fa-xmark" aria-hidden="true" />
       </button>
+
+      {hasAutoClose && (
+        <div className="notification-banner__progress" aria-hidden="true">
+          <div
+            key={resetKey}
+            className="notification-banner__progress-bar"
+            style={{ animationDuration: `${autoCloseMs}ms` }}
+          />
+        </div>
+      )}
     </div>,
     document.body
   );
