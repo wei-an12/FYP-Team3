@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { supabase, otpClient } from '../lib/supabaseClient';
-import { getDashboardByRole, normalizeStaffRole } from '../lib/staffRoutes';
+import { supabase, otpClient } from '../../lib/supabaseClient';
+import { getDashboardByRole, normalizeStaffRole } from '../../lib/staffRoutes';
 import Button from '../components/Button';
 import TextField from '../components/TextField';
 import OtpModal from '../components/OtpModal';
