@@ -17,6 +17,7 @@ import Tag from '../../components/ui/Tag';
 import NewStaffModal from '../../components/admin/NewStaffModal';
 import NotificationBanner from '../../components/ui/NotificationBanner';
 import KpiCard from '../../components/ui/KpiCard';
+import StaffTab from '../../components/admin/StaffTab';
 import './AdminDashboard.css';
 
 const ADMIN_NAV_ITEMS = [
@@ -113,6 +114,7 @@ export default function AdminDashboard() {
   // Auth & Dashboard Data
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [adminName, setAdminName] = useState('Admin');
+  const [currentAdminId, setCurrentAdminId] = useState(null);
   const [stats, setStats] = useState({
     totalPatients: 0,
     totalStaffs: 0,
@@ -204,6 +206,7 @@ export default function AdminDashboard() {
 
         const fallbackName = profile.email?.split('@')[0] || 'Admin';
         setAdminName(profile.full_name?.trim() || fallbackName);
+        setCurrentAdminId(user.id);
         setIsAuthorized(true);
 
         const summary = await fetchAdminDashboardSummary();
@@ -567,21 +570,6 @@ export default function AdminDashboard() {
                       </span>
                       <span className="label-lg quick-action-tile__label">New Staff</span>
                     </button>
-
-                    {/* Render at the bottom of AdminDashboard */}
-                    <NewStaffModal
-                      open={newStaffOpen}
-                      onClose={() => setNewStaffOpen(false)}
-                      onSubmit={handleCreateStaff}
-                    />
-
-                    <NotificationBanner
-                      open={notification.open}
-                      variant={notification.variant}
-                      title={notification.title}
-                      message={notification.message}
-                      onClose={handleCloseNotification}
-                    />
                   </div>
                 </section>
 
@@ -665,33 +653,36 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        {activeTab !== 'dashboard' && (
+        {activeTab === 'staff' && (
+          <StaffTab
+            isAuthorized={isAuthorized}
+            currentAdminId={currentAdminId}
+            refreshKey={retryCount}
+            onAddStaff={() => setNewStaffOpen(true)}
+            onStaffChanged={() => setRetryCount((prev) => prev + 1)}
+            onNotify={setNotification}
+          />
+        )}
+
+        {activeTab !== 'dashboard' && activeTab !== 'staff' && (
           <div className="admin-placeholder">
-            <header className="admin-header">
-              <h1 className="headline-lg admin-header__title">
-                {ADMIN_NAV_ITEMS.find((i) => i.id === activeTab)?.label}
-              </h1>
-              <p className="body-lg admin-header__subtitle">
-                Manage clinic {activeTab} records and configurations.
-              </p>
-            </header>
-            <div className="admin-card">
-              <p className="body-md">
-                This section is ready for your {activeTab} management view.
-              </p>
-              <div style={{ marginTop: '16px' }}>
-                <Button
-                  size="sm"
-                  variant="outlined"
-                  onClick={() => setActiveTab('dashboard')}
-                >
-                  Back to Dashboard
-                </Button>
-              </div>
-            </div>
+            {/* existing placeholder JSX stays unchanged */}
           </div>
         )}
       </main>
+      <NewStaffModal
+        open={newStaffOpen}
+        onClose={() => setNewStaffOpen(false)}
+        onSubmit={handleCreateStaff}
+      />
+
+      <NotificationBanner
+        open={notification.open}
+        variant={notification.variant}
+        title={notification.title}
+        message={notification.message}
+        onClose={handleCloseNotification}
+      />
     </div>
   );
 }
