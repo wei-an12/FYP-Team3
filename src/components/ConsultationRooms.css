@@ -1,0 +1,98 @@
+.rooms-card {
+  background-color: var(--color-surface-container-lowest, #FFFFFF);
+  border: 1px solid var(--color-outline-variant, #C1C9C0);
+  border-radius: 16px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rooms-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rooms-card__title {
+  margin: 0;
+  color: var(--color-on-surface, #181D19);
+}
+
+.rooms-card__live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background-color: var(--color-primary-container, #D8EFE0);
+  color: var(--color-on-primary-container, #123824);
+}
+
+.rooms-card__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--color-primary, #2A6A47);
+}
+
+.rooms-card__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.room-tile {
+  border: 1px solid var(--color-outline-variant, #C1C9C0);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background-color: var(--color-surface-container-low, #F2F7F0);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.room-tile__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.room-tile__doctor {
+  color: var(--color-on-surface, #181D19);
+  font-weight: 600;
+}
+
+.room-tile__meta {
+  color: var(--color-on-surface-variant, #414942);
+}
+
+.room-tile__badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.room-tile__badge--in-session {
+  background-color: #FEF3C7;
+  color: #92400E;
+}
+
+.room-tile__badge--available {
+  background-color: #DCFCE7;
+  color: #166534;
+}
+
+.room-tile__patient {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-on-surface-variant, #414942);
+}
+
+.room-tile__actions {
+  display: flex;
+  justify-content: flex-end;
+}
