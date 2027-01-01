@@ -1,9 +1,9 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabaseClient.js';
-import Sidebar from '../components/Sidebar';
-import Button from '../components/Button';
-import TextField from '../components/TextField';
+import Sidebar from '../../components/ui/Sidebar';
+import Button from '../../components/ui/Button';
+import TextField from '../../components/ui/TextField';
 import {
   getLocalToday,
   formatTimeLabel,

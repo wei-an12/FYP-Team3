@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import verticalLogo from '../assets/logo-vertical.svg';
-import horizontalLogo from '../assets/logo-horizontal.svg';
+import verticalLogo from '../../assets/logo-vertical.svg';
+import horizontalLogo from '../../assets/logo-horizontal.svg';
 import './Sidebar.css';
 
 const DEFAULT_NAV_ITEMS = [

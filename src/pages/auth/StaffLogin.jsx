@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { supabase, otpClient } from '../../lib/supabaseClient';
 import { getDashboardByRole, normalizeStaffRole } from '../../lib/staffRoutes';
-import Button from '../components/Button';
-import TextField from '../components/TextField';
-import OtpModal from '../components/OtpModal';
-import Tag from '../components/Tag';
-import clinicLogo from '../assets/logo-horizontal.svg';
+import Button from '../../components/ui/Button';
+import TextField from '../../components/ui/TextField';
+import OtpModal from '../../components/modals/OtpModal';
+import Tag from '../../components/ui/Tag';
+import clinicLogo from '../../assets/logo-horizontal.svg';
 import './Auth.css';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

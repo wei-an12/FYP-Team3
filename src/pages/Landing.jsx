@@ -4,8 +4,8 @@ import clinicLogo from '../assets/logo-horizontal.svg';
 import heroImg1 from '../assets/hero-1.png';
 import heroImg2 from '../assets/hero-2.png';
 import heroImg3 from '../assets/hero-3.png';
-import Button from '../components/Button';
-import Tag from '../components/Tag';
+import Button from '../components/ui/Button';
+import Tag from '../components/ui/Tag';
 import { fetchActiveServices } from '../api/services';
 import './Landing.css';
 
