@@ -212,6 +212,16 @@ section[id] {
   gap: 24px;
 }
 
+.services-status {
+  padding: 24px 0;
+  text-align: center;
+  color: var(--color-on-surface-variant);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
 .service-card {
   display: flex;
   flex-direction: column;
