@@ -1,9 +1,13 @@
 .notification-banner {
-  --notification-bg: var(--color-primary-container);
-  --notification-border: color-mix(in srgb, var(--color-primary) 28%, transparent);
+  --notification-bg: var(--color-secondary-container);
+  --notification-border: color-mix(
+    in srgb,
+    var(--color-on-secondary-container) 18%,
+    transparent
+  );
   --notification-accent: var(--color-primary);
-  --notification-title: var(--color-on-primary-container);
-  --notification-fg: var(--color-on-primary-container);
+  --notification-title: var(--color-on-secondary-container);
+  --notification-fg: var(--color-on-secondary-container);
 
   box-sizing: border-box;
   position: fixed;
@@ -11,24 +15,29 @@
   right: 24px;
   z-index: 1200;
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
+  align-items: center;
+  gap: 14px;
   width: min(390px, calc(100vw - 32px));
-  padding: 14px 16px;
-  border-radius: 14px;
+  padding: 14px 18px 17px;
+  overflow: hidden;
+  border-radius: 18px;
   background-color: var(--notification-bg);
   border: 1px solid var(--notification-border);
-  box-shadow: 0 10px 28px rgba(24, 29, 25, 0.14);
+  box-shadow: 0 8px 20px rgba(24, 29, 25, 0.08);
   pointer-events: auto;
   animation: notification-banner-in 0.22s cubic-bezier(0.2, 0, 0, 1);
 }
 
 .notification-banner--success {
-  --notification-bg: var(--color-primary-container);
-  --notification-border: color-mix(in srgb, var(--color-primary) 28%, transparent);
+  --notification-bg: var(--color-secondary-container);
+  --notification-border: color-mix(
+    in srgb,
+    var(--color-on-secondary-container) 18%,
+    transparent
+  );
   --notification-accent: var(--color-primary);
-  --notification-title: var(--color-on-primary-container);
-  --notification-fg: var(--color-on-primary-container);
+  --notification-title: var(--color-on-secondary-container);
+  --notification-fg: var(--color-on-secondary-container);
 }
 
 .notification-banner--error {
@@ -55,8 +64,10 @@
 }
 
 .notification-banner__icon {
-  margin-top: 2px;
-  font-size: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
   color: var(--notification-accent);
   flex-shrink: 0;
 }
@@ -84,13 +95,13 @@
 .notification-banner__close {
   width: 28px;
   height: 28px;
-  margin: -2px -4px 0 0;
+  margin-right: -4px;
   padding: 0;
   border: none;
   border-radius: 999px;
   background: transparent;
   color: var(--notification-title);
-  font-size: 16px;
+  font-size: 18px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -106,6 +117,40 @@
 .notification-banner__close:focus-visible {
   outline: 2px solid var(--notification-accent);
   outline-offset: 2px;
+}
+
+/* Auto-dismiss Timer Bar */
+.notification-banner__progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background-color: color-mix(in srgb, var(--notification-accent) 18%, transparent);
+  pointer-events: none;
+}
+
+.notification-banner__progress-bar {
+  width: 100%;
+  height: 100%;
+  background-color: var(--notification-accent);
+  transform-origin: left center;
+  animation-name: notification-banner-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+.notification-banner.is-paused .notification-banner__progress-bar {
+  animation-play-state: paused;
+}
+
+@keyframes notification-banner-progress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
 }
 
 @media (max-width: 640px) {

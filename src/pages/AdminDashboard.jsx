@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getDashboardByRole, normalizeStaffRole } from '../lib/staffRoutes';
 import { supabase } from '../lib/supabaseClient';
@@ -15,6 +15,7 @@ import Sidebar from '../components/Sidebar';
 import Button from '../components/Button';
 import Tag from '../components/Tag';
 import NewStaffModal from '../components/NewStaffModal';
+import NotificationBanner from '../components/NotificationBanner';
 import './AdminDashboard.css';
 
 const ADMIN_NAV_ITEMS = [
@@ -43,6 +44,11 @@ const ADMIN_NAV_ITEMS = [
 const WEEKDAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const CALENDAR_HEADERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const EMPTY_WEEKLY_COUNTS = [0, 0, 0, 0, 0, 0, 0];
+const ROLE_LABELS = {
+  receptionist: 'Receptionist',
+  physician: 'Physician',
+  admin: 'Admin',
+};
 
 function formatSelectedHeader(date) {
   const month = date.toLocaleDateString('en-US', { month: 'short' });
@@ -135,13 +141,31 @@ export default function AdminDashboard() {
     [selectedDate]
   );
 
-  // New Staff Modal State
+  // New Staff Modal & Notification Banner State
   const [newStaffOpen, setNewStaffOpen] = useState(false);
+  const [notification, setNotification] = useState({
+    open: false,
+    variant: 'success',
+    title: '',
+    message: '',
+  });
+
+  const handleCloseNotification = useCallback(() => {
+    setNotification((prev) => ({ ...prev, open: false }));
+  }, []);
 
   const handleCreateStaff = async (payload) => {
     await createStaffAccount(payload);
     setNewStaffOpen(false);
     setRetryCount((prev) => prev + 1);
+
+    const roleLabel = ROLE_LABELS[payload.role] || 'Staff';
+    setNotification({
+      open: true,
+      variant: 'success',
+      title: 'Staff Account Created',
+      message: `${payload.fullName} (${roleLabel}) has been added with email ${payload.email}.`,
+    });
   };
 
   // 1. Verify active admin session, then load KPI metrics & physician workload
@@ -577,6 +601,14 @@ export default function AdminDashboard() {
                       open={newStaffOpen}
                       onClose={() => setNewStaffOpen(false)}
                       onSubmit={handleCreateStaff}
+                    />
+
+                    <NotificationBanner
+                      open={notification.open}
+                      variant={notification.variant}
+                      title={notification.title}
+                      message={notification.message}
+                      onClose={handleCloseNotification}
                     />
                   </div>
                 </section>
