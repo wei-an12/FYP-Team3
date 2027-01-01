@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getDashboardByRole, normalizeStaffRole } from '../lib/staffRoutes';
-import { supabase } from '../lib/supabaseClient';
+import { getDashboardByRole, normalizeStaffRole } from '../../lib/staffRoutes';
+import { supabase } from '../../lib/supabaseClient';
 import {
   WORKLOAD_BASELINE_MAX,
   fetchAdminDashboardSummary,
@@ -10,12 +10,13 @@ import {
   getMondayIndex,
   getWeekBounds,
   createStaffAccount,
-} from '../api/adminDashboard';
-import Sidebar from '../components/Sidebar';
-import Button from '../components/Button';
-import Tag from '../components/Tag';
-import NewStaffModal from '../components/NewStaffModal';
-import NotificationBanner from '../components/NotificationBanner';
+} from '../../api/adminDashboard';
+import Sidebar from '../../components/ui/Sidebar';
+import Button from '../../components/ui/Button';
+import Tag from '../../components/ui/Tag';
+import NewStaffModal from '../../components/admin/NewStaffModal';
+import NotificationBanner from '../../components/ui/NotificationBanner';
+import KpiCard from '../../components/ui/KpiCard';
 import './AdminDashboard.css';
 
 const ADMIN_NAV_ITEMS = [
@@ -343,62 +344,33 @@ export default function AdminDashboard() {
 
             {/* Top Row: 4 KPI Stat Cards */}
             <section className="admin-kpis" aria-label="Clinic summary metrics">
-              <article className="kpi-card">
-                <div className="kpi-card__icon" aria-hidden="true">
-                  <i className="fa-solid fa-user-injured" />
-                </div>
-                <div className="kpi-card__meta">
-                  <span className="body-sm kpi-card__label">Total Patients</span>
-                  <span className="headline-sm kpi-card__value">
-                    {renderStatValue(stats.totalPatients)}
-                  </span>
-                </div>
-              </article>
+              <KpiCard
+                label="Total Patients"
+                value={renderStatValue(stats.totalPatients)}
+                tone="secondary"
+                icon={<i className="fa-solid fa-user-injured" />}
+              />
 
-              <article className="kpi-card">
-                <div className="kpi-card__icon" aria-hidden="true">
-                  <i className="fa-solid fa-hospital-user" />
-                </div>
-                <div className="kpi-card__meta">
-                  <span className="body-sm kpi-card__label">Total Staffs</span>
-                  <span className="headline-sm kpi-card__value">
-                    {renderStatValue(stats.totalStaffs)}
-                  </span>
-                </div>
-              </article>
+              <KpiCard
+                label="Total Staffs"
+                value={renderStatValue(stats.totalStaffs)}
+                tone="secondary"
+                icon={<i className="fa-solid fa-hospital-user" />}
+              />
 
-              <article className="kpi-card">
-                <div className="kpi-card__icon" aria-hidden="true">
-                  <i className="fa-solid fa-calendar-day" />
-                </div>
-                <div className="kpi-card__meta">
-                  <span className="body-sm kpi-card__label">
-                    Today&apos;s Appointments
-                  </span>
-                  <span className="headline-sm kpi-card__value">
-                    {renderStatValue(stats.todayAppointments)}
-                  </span>
-                </div>
-              </article>
+              <KpiCard
+                label="Today's Appointments"
+                value={renderStatValue(stats.todayAppointments)}
+                tone="secondary"
+                icon={<i className="fa-solid fa-calendar-day" />}
+              />
 
-              <article className="kpi-card">
-                <div
-                  className="kpi-card__icon kpi-card__icon--error"
-                  aria-hidden="true"
-                >
-                  <span className="kpi-card__error-dot">
-                    <i className="fa-solid fa-xmark" />
-                  </span>
-                </div>
-                <div className="kpi-card__meta">
-                  <span className="body-sm kpi-card__label">
-                    Cancelled Appointments
-                  </span>
-                  <span className="headline-sm kpi-card__value">
-                    {renderStatValue(stats.cancelledAppointments)}
-                  </span>
-                </div>
-              </article>
+              <KpiCard
+                label="Cancelled Appointments"
+                value={renderStatValue(stats.cancelledAppointments)}
+                tone="error"
+                icon={<i className="fa-solid fa-circle-xmark" />}
+              />
             </section>
 
             {/* Main 2-Column Content Grid */}
