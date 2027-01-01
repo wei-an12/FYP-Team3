@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { IdCard, Pencil, X } from "lucide-react";
 import Button from "./Button";
-import UpdatePatientProfileModal from "./UpdatePatientProfileModal";
+import UpdatePatientProfileModal from "../receptionist/UpdatePatientProfileModal";
 import WipModal from "./WipModal";
 import "./PatientProfileModal.css";
 
