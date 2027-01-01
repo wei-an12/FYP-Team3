@@ -1,6 +1,8 @@
 import { supabase } from '../lib/supabaseClient';
 import { normalizeStaffRole } from '../lib/staffRoutes';
 
+const STAFF_TABLE = 'profiles';
+
 export const WORKLOAD_BASELINE_MAX = 20;
 
 export function formatLocalDateIso(date) {
@@ -197,4 +199,44 @@ export async function updateStaffActiveStatus(id, isActive) {
 
   if (error) throw new Error('Could not update staff status.');
   return data;
+}
+
+export async function updateStaffProfile(
+  id,
+  { fullName, role, phone, isActive }
+) {
+  const trimmedName = fullName?.trim();
+  const trimmedPhone = phone?.trim();
+  const normalizedRole = normalizeStaffRole(role);
+
+  if (!trimmedName) throw new Error('Full name is required.');
+  if (!trimmedPhone) throw new Error('Phone number is required.');
+  if (!['physician', 'receptionist', 'admin'].includes(normalizedRole)) {
+    throw new Error('Invalid staff role.');
+  }
+
+  const { data, error } = await supabase
+    .from('staff_profile')
+    .update({
+      full_name: trimmedName,
+      role: normalizedRole,
+      phone: trimmedPhone,
+      is_active: Boolean(isActive),
+    })
+    .eq('id', id)
+    .select('id, staff_id, full_name, role, phone, email, is_active, created_at')
+    .single();
+
+  if (error) throw new Error('Could not update staff profile.');
+
+  return {
+    id: data.id,
+    staffId: data.staff_id || '—',
+    fullName: data.full_name?.trim() || 'Unnamed Staff',
+    role: normalizeStaffRole(data.role) || 'physician',
+    phone: data.phone || '',
+    email: data.email || '',
+    isActive: Boolean(data.is_active),
+    createdAt: data.created_at,
+  };
 }
