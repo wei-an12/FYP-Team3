@@ -1,0 +1,207 @@
+/* Scoped overrides to keep Dialog.css, Button.css, and TextField.css untouched */
+.dialog-scrim .dialog.editappointment-dialog {
+  width: min(92vw, 540px);
+  max-width: 540px;
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 26px 30px 24px;
+  border-radius: 28px;
+  background-color: #ffffff;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+  box-sizing: border-box;
+}
+
+.editappointment-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Header */
+.editappointment-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.editappointment-identity {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.editappointment-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background-color: #d6e7da;
+  color: #264d36;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.editappointment-identity-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.editappointment-name {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: #111827;
+  line-height: 1.2;
+}
+
+.editappointment-subtitle {
+  margin: 0;
+  font-size: 14px;
+  color: #4b5563;
+  line-height: 1.4;
+}
+
+.editappointment-close-wrap {
+  line-height: 0;
+  flex-shrink: 0;
+}
+
+/* Form Fields */
+.editappointment-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.editappointment-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Select field styled to match shared TextField */
+.editappointment-select-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 56px;
+  border: 1px solid var(--color-outline, #79747e);
+  border-radius: 6px;
+  background-color: var(--color-surface-container-lowest, #ffffff);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.editappointment-select-box:focus-within {
+  border-color: var(--color-primary, #2c6646);
+  box-shadow: inset 0 0 0 1px var(--color-primary, #2c6646);
+}
+
+.editappointment-select-box.is-disabled {
+  background-color: #f9fafb;
+  opacity: 0.75;
+}
+
+.editappointment-select-box.is-error {
+  border-color: var(--color-error, #b91c1c);
+}
+
+.editappointment-select-box.is-error:focus-within {
+  box-shadow: inset 0 0 0 1px var(--color-error, #b91c1c);
+}
+
+.editappointment-select-label {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-on-surface-variant, #4b5563);
+  pointer-events: none;
+  background-color: var(--color-surface-container-lowest, #ffffff);
+  font-size: 16px;
+  line-height: 1;
+  transition: top 0.15s ease, left 0.15s ease, font-size 0.15s ease, color 0.15s ease;
+}
+
+.editappointment-select-box:focus-within .editappointment-select-label,
+.editappointment-select-label.is-floating {
+  top: 0;
+  left: 12px;
+  padding: 0 4px;
+  font-size: 12px;
+}
+
+.editappointment-select-box:focus-within .editappointment-select-label {
+  color: var(--color-primary, #2c6646);
+}
+
+.editappointment-select-box.is-error .editappointment-select-label {
+  color: var(--color-error, #b91c1c);
+}
+
+.editappointment-select-input {
+  width: 100%;
+  height: 100%;
+  padding: 0 42px 0 16px;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-on-surface, #111827);
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.editappointment-select-input:disabled {
+  color: #9ca3af;
+  cursor: not-allowed;
+}
+
+.editappointment-select-icon {
+  position: absolute;
+  right: 14px;
+  color: var(--color-on-surface-variant, #374151);
+  pointer-events: none;
+}
+
+.editappointment-helper-text {
+  margin: 0 0 0 14px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #2f6b4b;
+}
+
+.editappointment-error-text {
+  margin: 0 0 0 14px;
+  font-size: 12px;
+  color: var(--color-error, #b91c1c);
+}
+
+/* Footer */
+.editappointment-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+@media (max-width: 600px) {
+  .dialog-scrim .dialog.editappointment-dialog {
+    padding: 20px 18px;
+    border-radius: 22px;
+  }
+
+  .editappointment-modal {
+    gap: 16px;
+  }
+
+  .editappointment-name {
+    font-size: 21px;
+  }
+}

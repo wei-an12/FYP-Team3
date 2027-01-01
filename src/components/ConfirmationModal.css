@@ -1,0 +1,54 @@
+/* Scoped overrides to keep Dialog.css and Button.css untouched */
+.dialog-scrim .dialog.confirmation-dialog {
+  width: min(92vw, 420px);
+  max-width: 420px;
+  padding: 28px 24px;
+  border-radius: 20px;
+  background-color: #ffffff;
+  color: #111827;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.28);
+  box-sizing: border-box;
+}
+
+.confirm-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: center;
+}
+
+.confirm-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.confirm-message {
+  margin: 0;
+  font-size: 15px;
+  color: #4b5563;
+  line-height: 1.45;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.confirm-actions .btn {
+  flex: 1;
+}
+
+@media (max-width: 480px) {
+  .dialog-scrim .dialog.confirmation-dialog {
+    padding: 22px 18px;
+    border-radius: 18px;
+  }
+
+  .confirm-actions {
+    flex-direction: column-reverse;
+  }
+}

@@ -1,0 +1,8 @@
+.patient-search {
+  width: 100%;
+  max-width: 340px;
+}
+
+.patient-search__field .text-field__box {
+  min-height: 44px;
+}
