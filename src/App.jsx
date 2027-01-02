@@ -92,6 +92,96 @@ function StaffRoleGuard({ requiredRole, children }) {
   return children;
 }
 
+function PatientGuard({ children }) {
+  const [status, setStatus] = useState('checking'); // 'checking' | 'allowed' | 'redirect'
+  const [redirectState, setRedirectState] = useState(undefined);
+
+  useEffect(() => {
+    let active = true;
+    let channel = null;
+
+    async function kickBlockedPatient() {
+      await supabase.auth.signOut();
+      if (!active) return;
+      setRedirectState({ blocked: true });
+      setStatus('redirect');
+    }
+
+    async function verifyPatientAccess() {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!active) return;
+
+      if (!user) {
+        setRedirectState(undefined);
+        setStatus('redirect');
+        return;
+      }
+
+      const { data: profile, error } = await supabase
+        .from('patient_profile')
+        .select('is_active')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      if (!active) return;
+
+      if (error) {
+        await supabase.auth.signOut();
+        if (!active) return;
+        setRedirectState(undefined);
+        setStatus('redirect');
+        return;
+      }
+
+      if (profile && !profile.is_active) {
+        await kickBlockedPatient();
+        return;
+      }
+
+      setStatus('allowed');
+
+      // Live kick-out if an admin blocks this patient while the tab is open
+      channel = supabase
+        .channel(`patient-status-${user.id}`)
+        .on(
+          'postgres_changes',
+          {
+            event: 'UPDATE',
+            schema: 'public',
+            table: 'patient_profile',
+            filter: `id=eq.${user.id}`,
+          },
+          (payload) => {
+            if (payload.new && payload.new.is_active === false) {
+              kickBlockedPatient();
+            }
+          }
+        )
+        .subscribe();
+    }
+
+    verifyPatientAccess();
+
+    return () => {
+      active = false;
+      if (channel) {
+        supabase.removeChannel(channel);
+      }
+    };
+  }, []);
+
+  if (status === 'checking') return null;
+
+  if (status === 'redirect') {
+    return <Navigate to="/login" state={redirectState} replace />;
+  }
+
+  return children;
+}
+
 function RolePortalPlaceholder({ title }) {
   return (
     <div style={{ padding: '32px' }}>
@@ -100,7 +190,6 @@ function RolePortalPlaceholder({ title }) {
     </div>
   );
 }
-
 
 export default function App() {
   return (
@@ -112,7 +201,14 @@ export default function App() {
         <Route path="/staff/login" element={<StaffLogin />} />
 
         {/* Patient Portal */}
-        <Route path="/patient/dashboard" element={<PatientDashboard />} />
+        <Route
+          path="/patient/dashboard"
+          element={
+            <PatientGuard>
+              <PatientDashboard />
+            </PatientGuard>
+          }
+        />
         <Route
           path="/patient/book"
           element={<Navigate to="/patient/dashboard?book=true" replace />}
@@ -142,7 +238,7 @@ export default function App() {
         <Route
           path="/doctor/dashboard"
           element={
-            <StaffRoleGuard requiredRole="doctor">
+            <StaffRoleGuard requiredRole="physician">
               <RolePortalPlaceholder title="Doctor Dashboard" />
             </StaffRoleGuard>
           }

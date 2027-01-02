@@ -18,6 +18,7 @@ import NewStaffModal from '../../components/admin/NewStaffModal';
 import NotificationBanner from '../../components/ui/NotificationBanner';
 import KpiCard from '../../components/ui/KpiCard';
 import StaffTab from '../../components/admin/StaffTab';
+import PatientTab from '../../components/admin/PatientTab';
 import './AdminDashboard.css';
 
 const ADMIN_NAV_ITEMS = [
@@ -664,10 +665,13 @@ export default function AdminDashboard() {
           />
         )}
 
-        {activeTab !== 'dashboard' && activeTab !== 'staff' && (
-          <div className="admin-placeholder">
-            {/* existing placeholder JSX stays unchanged */}
-          </div>
+        {activeTab === 'patient' && (
+          <PatientTab
+            isAuthorized={isAuthorized}
+            refreshKey={retryCount}
+            onPatientChanged={() => setRetryCount((prev) => prev + 1)}
+            onNotify={setNotification}
+          />
         )}
       </main>
       <NewStaffModal
