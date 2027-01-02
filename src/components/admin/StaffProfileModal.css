@@ -1,0 +1,210 @@
+.staff-profile-modal__overlay {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  justify-content: center;
+  padding: 24px 16px;
+  overflow-y: auto;
+  background-color: rgba(24, 29, 25, 0.45);
+}
+
+.staff-profile-modal__card {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 520px;
+  margin: auto;
+  padding: 28px 32px;
+  border-radius: 28px;
+  background-color: var(--color-surface-container-lowest);
+  box-shadow: 0 20px 48px rgba(24, 29, 25, 0.18);
+  text-align: left;
+}
+
+/* Header */
+.staff-profile-modal__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.staff-profile-modal__identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.staff-profile-modal__icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background-color: var(--color-secondary-container);
+  color: var(--color-on-secondary-container);
+  font-size: 20px;
+}
+
+.staff-profile-modal__heading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.staff-profile-modal__badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.staff-profile-modal__title {
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-on-surface);
+}
+
+.staff-profile-modal__close {
+  width: 36px;
+  height: 36px;
+  margin: -4px -8px 0 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-on-surface-variant);
+  font-size: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.staff-profile-modal__close:hover:not(:disabled) {
+  background-color: var(--color-surface-container-high);
+  color: var(--color-on-surface);
+}
+
+.staff-profile-modal__close:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.staff-profile-modal__close:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* View Mode Details Card */
+.staff-profile-modal__details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 28px;
+  margin: 0;
+  padding: 20px 24px;
+  border-radius: 16px;
+  border: 1px solid var(--color-outline-variant);
+  background-color: color-mix(
+    in srgb,
+    var(--color-secondary-container) 30%,
+    var(--color-surface-container-lowest)
+  );
+}
+
+.staff-profile-modal__item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.staff-profile-modal__label {
+  color: var(--color-on-surface-variant);
+}
+
+.staff-profile-modal__value {
+  margin: 0;
+  color: var(--color-on-surface);
+  overflow-wrap: anywhere;
+}
+
+/* Edit Mode Form */
+.staff-profile-modal__form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.staff-profile-modal__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.staff-profile-modal__checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-on-surface);
+  cursor: pointer;
+}
+
+.staff-profile-modal__checkbox input:disabled {
+  cursor: not-allowed;
+}
+
+.staff-profile-modal__hint {
+  color: var(--color-on-surface-variant);
+  font-size: 0.85em;
+}
+
+.staff-profile-modal__error {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--color-error) 45%, transparent);
+  background-color: color-mix(in srgb, var(--color-error) 10%, transparent);
+  color: var(--color-error);
+  line-height: 1.4;
+}
+
+/* Footer Actions */
+.staff-profile-modal__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.staff-profile-modal__form .staff-profile-modal__actions {
+  margin-top: 8px;
+}
+
+@media (max-width: 520px) {
+  .staff-profile-modal__overlay {
+    padding: 12px;
+  }
+
+  .staff-profile-modal__card {
+    padding: 22px 20px;
+    border-radius: 22px;
+  }
+
+  .staff-profile-modal__details {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 16px 18px;
+  }
+
+  .staff-profile-modal__row {
+    grid-template-columns: 1fr;
+  }
+}
