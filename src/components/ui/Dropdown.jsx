@@ -16,14 +16,17 @@ export default function Dropdown({
   ariaLabel,
   value,
   onChange,
+  onFocus,
   onBlur,
   options = [],
-  placeholder = 'Select an option',
+  placeholder,
   supportingText,
-  error,
+  error = false,
   disabled = false,
   required = false,
+  bg,
   className = '',
+  style,
 }) {
   const generatedId = useId();
   const triggerId = id || `${generatedId}-trigger`;
@@ -36,6 +39,7 @@ export default function Dropdown({
   const optionRefs = useRef([]);
 
   const [open, setOpen] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
 
   const normalizedOptions = useMemo(
@@ -51,6 +55,18 @@ export default function Dropdown({
   );
   const selectedOption =
     selectedIndex >= 0 ? normalizedOptions[selectedIndex] : null;
+
+  const resolvedPlaceholder =
+    placeholder !== undefined ? placeholder : label ? '' : 'Select an option';
+  const isMenuOpen = open && !disabled;
+  const isActive = !disabled && (isFocused || isMenuOpen);
+  const hasValue = Boolean(selectedOption);
+  const hasPlaceholder = Boolean(resolvedPlaceholder);
+  const isFloating = isActive || hasValue || hasPlaceholder;
+  const hasError = Boolean(error);
+
+  const helperMessage =
+    typeof error === 'string' && error.length > 0 ? error : supportingText;
 
   const findEnabledIndex = (startIndex, direction) => {
     const count = normalizedOptions.length;
@@ -96,7 +112,7 @@ export default function Dropdown({
 
   // Close when clicking/tapping outside the dropdown
   useEffect(() => {
-    if (!open) return;
+    if (!isMenuOpen) return;
     const handleOutside = (e) => {
       if (!containerRef.current?.contains(e.target)) {
         closeMenu();
@@ -104,11 +120,11 @@ export default function Dropdown({
     };
     document.addEventListener('pointerdown', handleOutside);
     return () => document.removeEventListener('pointerdown', handleOutside);
-  }, [open]);
+  }, [isMenuOpen]);
 
   // Capture Escape so it closes only the dropdown and not a parent modal
   useEffect(() => {
-    if (!open) return;
+    if (!isMenuOpen) return;
     const handleEscape = (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -119,18 +135,18 @@ export default function Dropdown({
     };
     window.addEventListener('keydown', handleEscape, true);
     return () => window.removeEventListener('keydown', handleEscape, true);
-  }, [open]);
+  }, [isMenuOpen]);
 
   // Keep the keyboard-highlighted option visible inside scrollable menus
   useEffect(() => {
-    if (!open || highlightedIndex < 0) return;
+    if (!isMenuOpen || highlightedIndex < 0) return;
     optionRefs.current[highlightedIndex]?.scrollIntoView({ block: 'nearest' });
-  }, [open, highlightedIndex]);
+  }, [isMenuOpen, highlightedIndex]);
 
   const handleKeyDown = (e) => {
     if (disabled) return;
 
-    if (!open) {
+    if (!isMenuOpen) {
       if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         openMenu('selected');
@@ -184,68 +200,70 @@ export default function Dropdown({
     }
   };
 
+  const handleTriggerFocus = (e) => {
+    setIsFocused(true);
+    onFocus?.(e);
+  };
+
+  const handleTriggerBlur = () => {
+    setIsFocused(false);
+  };
+
   const handleContainerBlur = (e) => {
     if (!e.currentTarget.contains(e.relatedTarget)) {
       onBlur?.(e);
     }
   };
 
-  const hasHelper = Boolean(error || supportingText);
   const activeOptionId =
-    open && highlightedIndex >= 0
+    isMenuOpen && highlightedIndex >= 0
       ? `${listboxId}-opt-${highlightedIndex}`
       : undefined;
+
+  const dropdownStyle = bg ? { '--dropdown-bg': bg, ...style } : style;
 
   return (
     <div
       ref={containerRef}
+      style={dropdownStyle}
       className={[
         'ui-dropdown',
-        open ? 'is-open' : '',
-        error ? 'has-error' : '',
-        disabled ? 'is-disabled' : '',
+        label && 'has-label',
+        isFocused && !disabled && 'is-focused',
+        isMenuOpen && 'is-open',
+        hasValue && 'is-filled',
+        isFloating && 'is-floating',
+        hasError && 'is-error',
+        disabled && 'is-disabled',
         className,
       ]
         .filter(Boolean)
         .join(' ')}
       onBlur={handleContainerBlur}
     >
-      {label && (
-        <label
-          id={labelId}
-          htmlFor={triggerId}
-          className="label-md ui-dropdown__label"
-        >
-          {label}
-          {required && (
-            <span className="ui-dropdown__required" aria-hidden="true">
-              *
-            </span>
-          )}
-        </label>
-      )}
-
       {name && <input type="hidden" name={name} value={value ?? ''} />}
 
       <div className="ui-dropdown__control">
         <button
-            ref={triggerRef}
-            id={triggerId}
-            type="button"
-            role="combobox"
-            disabled={disabled}
-            aria-haspopup="listbox"
-            aria-expanded={open}
-            aria-controls={open ? listboxId : undefined}
-            aria-label={!label ? ariaLabel : undefined}
-            aria-labelledby={label ? `${labelId} ${triggerId}` : undefined}
-            aria-describedby={hasHelper ? helperId : undefined}
-            aria-invalid={Boolean(error)}
-            aria-required={required}
-            aria-activedescendant={activeOptionId}
-            className="ui-dropdown__trigger body-md"
-            onClick={() => (open ? closeMenu() : openMenu('selected'))}
-            onKeyDown={handleKeyDown}
+          ref={triggerRef}
+          id={triggerId}
+          type="button"
+          role="combobox"
+          disabled={disabled}
+          aria-haspopup="listbox"
+          aria-expanded={isMenuOpen}
+          aria-controls={isMenuOpen ? listboxId : undefined}
+          aria-label={!label ? ariaLabel : undefined}
+          aria-labelledby={label ? `${labelId} ${triggerId}` : undefined}
+          aria-describedby={helperMessage ? helperId : undefined}
+          aria-invalid={hasError || undefined}
+          aria-required={required || undefined}
+          aria-activedescendant={activeOptionId}
+          className="ui-dropdown__trigger body-lg"
+          onClick={() => (isMenuOpen ? closeMenu() : openMenu('selected'))}
+          onFocus={handleTriggerFocus}
+          onBlur={handleTriggerBlur}
+          onKeyDown={handleKeyDown}
         >
           <span
             className={`ui-dropdown__value ${
@@ -258,17 +276,32 @@ export default function Dropdown({
               </span>
             )}
             <span className="ui-dropdown__text">
-              {selectedOption ? selectedOption.label : placeholder}
+              {selectedOption
+                ? selectedOption.label
+                : !label || isFloating
+                  ? resolvedPlaceholder
+                  : ''}
             </span>
           </span>
 
-          <i
-            className="fa-solid fa-chevron-down ui-dropdown__chevron"
-            aria-hidden="true"
-          />
+          <span className="ui-dropdown__chevron" aria-hidden="true">
+            <i className="fa-solid fa-chevron-down" />
+          </span>
         </button>
 
-        {open && (
+        {label && (
+          <label
+            id={labelId}
+            htmlFor={triggerId}
+            className={`ui-dropdown__label ${
+              isFloating ? 'body-sm' : 'body-lg'
+            }`}
+          >
+            {label}
+          </label>
+        )}
+
+        {isMenuOpen && (
           <ul
             id={listboxId}
             role="listbox"
@@ -290,7 +323,7 @@ export default function Dropdown({
                   aria-selected={isSelected}
                   aria-disabled={Boolean(option.disabled)}
                   className={[
-                    'ui-dropdown__option body-md',
+                    'ui-dropdown__option body-lg',
                     isSelected ? 'is-selected' : '',
                     isHighlighted ? 'is-highlighted' : '',
                     option.disabled ? 'is-disabled' : '',
@@ -311,7 +344,6 @@ export default function Dropdown({
                     )}
                     <span className="ui-dropdown__text">{option.label}</span>
                   </span>
-                  
                 </li>
               );
             })}
@@ -319,15 +351,14 @@ export default function Dropdown({
         )}
       </div>
 
-      {hasHelper && (
+      {helperMessage && (
         <p
           id={helperId}
-          className={`body-sm ${
-            error ? 'ui-dropdown__error' : 'ui-dropdown__helper'
-          }`}
-          role={error ? 'alert' : undefined}
+          aria-live="polite"
+          role={hasError ? 'alert' : undefined}
+          className="ui-dropdown__supporting body-sm"
         >
-          {error || supportingText}
+          {helperMessage}
         </p>
       )}
     </div>

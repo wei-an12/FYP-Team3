@@ -7,9 +7,12 @@ import {
 } from '../../api/adminDashboard';
 import { formatPhoneNumber } from '../../lib/formatters';
 import Button from '../ui/Button';
-import KpiCard from '../ui/KpiCard';
-import Tag from '../ui/Tag';
 import Dropdown from '../ui/Dropdown';
+import KpiCard from '../ui/KpiCard';
+import Table from '../ui/Table';
+import Tag from '../ui/Tag';
+import TextField from '../ui/TextField';
+import StaffProfileModal from './StaffProfileModal';
 import './StaffTab.css';
 
 const ROLE_LABELS = {
@@ -24,8 +27,6 @@ const ROLE_OPTIONS = [
   { value: 'physician', label: 'Physician' },
   { value: 'receptionist', label: 'Receptionist' },
 ];
-
-const PROFILE_ROLE_OPTIONS = ROLE_OPTIONS.filter((opt) => opt.value !== 'all');
 
 const STATUS_OPTIONS = [
   { value: 'all', label: 'All Status' },
@@ -45,205 +46,6 @@ function compareStaffId(a, b) {
     return String(a.staffId).localeCompare(String(b.staffId));
   }
   return numA - numB;
-}
-
-function StaffProfileModal({ staff, isSelf, onClose, onSave }) {
-  const [fullName, setFullName] = useState('');
-  const [role, setRole] = useState('physician');
-  const [phone, setPhone] = useState('');
-  const [isActive, setIsActive] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (!staff) return;
-    setFullName(staff.fullName || '');
-    setRole(normalizeStaffRole(staff.role) || 'physician');
-    setPhone(staff.phone || '');
-    setIsActive(Boolean(staff.isActive));
-    setError('');
-  }, [staff]);
-
-  useEffect(() => {
-    if (!staff) return;
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape' && !saving) onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [staff, saving, onClose]);
-
-  if (!staff) return null;
-
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-
-    if (!fullName.trim()) {
-      setError('Full name is required.');
-      return;
-    }
-
-    if (!phone.trim()) {
-      setError('Phone number is required.');
-      return;
-    }
-
-    setSaving(true);
-    setError('');
-
-    try {
-      await onSave(staff.id, {
-        fullName,
-        role: isSelf ? staff.role : role,
-        phone,
-        isActive: isSelf ? true : isActive,
-      });
-    } catch (err) {
-      setError(err.message || 'Could not save changes.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <div
-      className="staff-modal-backdrop"
-      role="presentation"
-      onClick={(event) => {
-        if (event.target === event.currentTarget && !saving) onClose();
-      }}
-    >
-      <div
-        className="staff-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="staff-modal-title"
-      >
-        <div className="staff-modal__header">
-          <div>
-            <h2 id="staff-modal-title" className="title-lg staff-modal__title">
-              Staff Profile
-            </h2>
-            <p className="body-md staff-modal__subtitle">
-              {staff.staffId} &middot; {staff.email}
-            </p>
-          </div>
-          <button
-            type="button"
-            className="staff-modal__close"
-            onClick={onClose}
-            disabled={saving}
-            aria-label="Close staff profile modal"
-          >
-            <i className="fa-solid fa-xmark" aria-hidden="true" />
-          </button>
-        </div>
-
-        <form className="staff-modal__form" onSubmit={handleSubmit}>
-          {error && (
-            <div className="staff-modal__error" role="alert">
-              {error}
-            </div>
-          )}
-
-          <div className="staff-modal__row">
-            <label className="staff-field">
-              <span className="label-md staff-field__label">Staff ID</span>
-              <input
-                type="text"
-                className="staff-field__input"
-                value={staff.staffId}
-                disabled
-              />
-            </label>
-
-            <label className="staff-field">
-              <span className="label-md staff-field__label">Email</span>
-              <input
-                type="email"
-                className="staff-field__input"
-                value={staff.email || ''}
-                disabled
-              />
-            </label>
-          </div>
-
-          <label className="staff-field">
-            <span className="label-md staff-field__label">Full Name</span>
-            <input
-              type="text"
-              className="staff-field__input"
-              value={fullName}
-              onChange={(event) => setFullName(event.target.value)}
-              required
-              disabled={saving}
-            />
-          </label>
-
-          <div className="staff-modal__row">
-            <Dropdown
-                id="staff-profile-role"
-                label="Role"
-                className="staff-profile-dropdown"
-                value={role}
-                onChange={setRole}
-                options={PROFILE_ROLE_OPTIONS}
-                disabled={saving || isSelf}
-            />
-
-            <label className="staff-field">
-              <span className="label-md staff-field__label">Phone</span>
-              <input
-                type="tel"
-                className="staff-field__input"
-                value={phone}
-                onChange={(event) => setPhone(event.target.value)}
-                placeholder="e.g. 9678 9736"
-                required
-                disabled={saving}
-              />
-            </label>
-          </div>
-
-          <label className="staff-field staff-field--inline">
-            <input
-              type="checkbox"
-              checked={isActive}
-              onChange={(event) => setIsActive(event.target.checked)}
-              disabled={saving || isSelf}
-            />
-            <span className="body-md">
-              Account active
-              {isSelf && (
-                <span className="staff-field__hint">
-                  {' '}
-                  (cannot change your own role or status)
-                </span>
-              )}
-            </span>
-          </label>
-
-          <div className="staff-modal__footer">
-            <Button
-              type="button"
-              size="sm"
-              variant="outlined"
-              onClick={onClose}
-            >
-              Cancel
-            </Button>
-            <button
-              type="submit"
-              className="staff-btn-primary"
-              disabled={saving}
-            >
-              {saving ? 'Saving...' : 'Save Changes'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
 }
 
 export default function StaffTab({
@@ -452,6 +254,88 @@ export default function StaffTab({
   const isInitialLoading = loading && staffList.length === 0;
   const renderKpiValue = (value) => (isInitialLoading ? '—' : value);
 
+  const columns = [
+    {
+      key: 'staffId',
+      header: 'Staff ID',
+      className: 'staff-cell--id',
+    },
+    {
+      key: 'fullName',
+      header: 'Name',
+      className: 'staff-cell--name',
+    },
+    {
+      key: 'role',
+      header: 'Role',
+      render: (member) => getRoleLabel(member.role),
+    },
+    {
+      key: 'phone',
+      header: 'Phone',
+      render: (member) => formatPhoneNumber(member.phone) || '—',
+    },
+    {
+      key: 'email',
+      header: 'Email',
+      render: (member) => member.email || '—',
+    },
+    {
+      key: 'isActive',
+      header: 'Status',
+      render: (member) => (
+        <Tag
+          color={member.isActive ? 'secondary' : 'error'}
+          size="sm"
+          shape="pill"
+        >
+          {member.isActive ? 'Active' : 'In-Active'}
+        </Tag>
+      ),
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      align: 'center',
+      width: 72,
+      render: (member) => {
+        const isMenuOpen = openMenu?.member.id === member.id;
+        const isRowBusy = togglingId === member.id;
+
+        return (
+          <button
+            type="button"
+            data-staff-menu
+            className="staff-kebab-btn"
+            aria-label={`Actions for ${member.fullName}`}
+            aria-haspopup="menu"
+            aria-expanded={isMenuOpen}
+            disabled={isRowBusy}
+            onClick={(event) => handleToggleMenu(event, member)}
+          >
+            <i className="fa-solid fa-ellipsis-vertical" aria-hidden="true" />
+          </button>
+        );
+      },
+    },
+  ];
+
+  const emptyState = hasActiveFilters ? (
+    <div className="staff-empty">
+      <span>No staff accounts match your current filters.</span>
+      <Button
+        type="button"
+        size="sm"
+        variant="outlined"
+        onClick={handleClearFilters}
+      >
+        Clear Filters
+      </Button>
+    </div>
+  ) : (
+    'No staff accounts found.'
+  );
+
   return (
     <div className="staff-tab">
       {/* Header & Controls Toolbar */}
@@ -464,47 +348,49 @@ export default function StaffTab({
         </div>
 
         <div className="staff-toolbar">
-            <div className="staff-search">
-                <i
-                className="fa-solid fa-magnifying-glass staff-search__icon"
-                aria-hidden="true"
-                />
-                <input
-                type="search"
-                className="staff-search__input body-md"
-                placeholder="Search Staff by name or ID"
-                aria-label="Search staff by name or ID"
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
+          <div className="staff-search">
+            <TextField
+              id="staff-search"
+              type="search"
+              className="staff-search-field"
+              leadingIcon={
+                <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
+              }
+              placeholder="Search by name or ID"
+              aria-label="Search by name or ID"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
             />
           </div>
 
-            <Dropdown
-                id="staff-role-filter"
-                ariaLabel="Filter by role"
-                className="staff-filter-dropdown"
-                value={roleFilter}
-                onChange={setRoleFilter}
-                options={ROLE_OPTIONS}
-            />
+          <Dropdown
+            id="staff-role-filter"
+            ariaLabel="Filter by role"
+            className="staff-filter-dropdown"
+            value={roleFilter}
+            onChange={setRoleFilter}
+            options={ROLE_OPTIONS}
+          />
 
-            <Dropdown
-                id="staff-status-filter"
-                ariaLabel="Filter by status"
-                className="staff-filter-dropdown"
-                value={statusFilter}
-                onChange={setStatusFilter}
-                options={STATUS_OPTIONS}
-            />
+          <Dropdown
+            id="staff-status-filter"
+            ariaLabel="Filter by status"
+            className="staff-filter-dropdown"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={STATUS_OPTIONS}
+          />
 
-          <button
-            type="button"
-            className="staff-add-btn label-lg"
+          <Button
+            variant="filled"
+            color="primary"
+            size="md"
+            className="staff-add-btn"
+            icon={<i className="fa-solid fa-user-plus" aria-hidden="true" />}
             onClick={onAddStaff}
           >
-            <i className="fa-solid fa-user-plus" aria-hidden="true" />
-            <span>Add Staff</span>
-          </button>
+            Add Staff
+          </Button>
         </div>
       </header>
 
@@ -555,7 +441,10 @@ export default function StaffTab({
       </section>
 
       {/* Staff List Table Card */}
-      <section className="admin-card staff-card" aria-labelledby="staff-list-heading">
+      <section
+        className="admin-card staff-card"
+        aria-labelledby="staff-list-heading"
+      >
         <div className="staff-card__head">
           <h2 id="staff-list-heading" className="title-lg admin-card__title">
             Staff List
@@ -565,103 +454,17 @@ export default function StaffTab({
           </span>
         </div>
 
-        <div className="staff-table-wrap">
-          <table className="staff-table">
-            <thead>
-              <tr>
-                <th>Staff ID</th>
-                <th>Name</th>
-                <th>Role</th>
-                <th>Phone</th>
-                <th>Email</th>
-                <th>Status</th>
-                <th className="staff-table__actions-col">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {isInitialLoading ? (
-                <tr>
-                  <td colSpan={7} className="staff-table__state body-md">
-                    Loading staff accounts...
-                  </td>
-                </tr>
-              ) : filteredStaff.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="staff-table__state body-md">
-                    {hasActiveFilters ? (
-                      <div className="staff-empty">
-                        <span>No staff accounts match your current filters.</span>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outlined"
-                          onClick={handleClearFilters}
-                        >
-                          Clear Filters
-                        </Button>
-                      </div>
-                    ) : (
-                      'No staff accounts found.'
-                    )}
-                  </td>
-                </tr>
-              ) : (
-                filteredStaff.map((member) => {
-                  const isMenuOpen = openMenu?.member.id === member.id;
-                  const isRowBusy = togglingId === member.id;
-
-                  return (
-                    <tr
-                      key={member.id}
-                      className="staff-row"
-                      tabIndex={0}
-                      onClick={() => handleOpenProfile(member)}
-                      onKeyDown={(event) => {
-                        if (event.target !== event.currentTarget) return;
-                        if (event.key === 'Enter' || event.key === ' ') {
-                          event.preventDefault();
-                          handleOpenProfile(member);
-                        }
-                      }}
-                    >
-                      <td className="staff-cell--id">{member.staffId}</td>
-                      <td className="staff-cell--name">{member.fullName}</td>
-                      <td>{getRoleLabel(member.role)}</td>
-                      <td>{formatPhoneNumber(member.phone) || '—'}</td>
-                      <td>{member.email || '—'}</td>
-                      <td>
-                        <Tag
-                          color={member.isActive ? 'secondary' : 'error'}
-                          size="sm"
-                          shape="pill"
-                        >
-                          {member.isActive ? 'Active' : 'In-Active'}
-                        </Tag>
-                      </td>
-                      <td className="staff-table__actions-col">
-                        <button
-                          type="button"
-                          data-staff-menu
-                          className="staff-kebab-btn"
-                          aria-label={`Actions for ${member.fullName}`}
-                          aria-haspopup="menu"
-                          aria-expanded={isMenuOpen}
-                          disabled={isRowBusy}
-                          onClick={(event) => handleToggleMenu(event, member)}
-                        >
-                          <i
-                            className="fa-solid fa-ellipsis-vertical"
-                            aria-hidden="true"
-                          />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+        <Table
+          columns={columns}
+          data={filteredStaff}
+          rowKey="id"
+          minWidth={720}
+          loading={isInitialLoading}
+          loadingMessage="Loading staff accounts..."
+          emptyState={emptyState}
+          onRowClick={handleOpenProfile}
+          ariaLabelledBy="staff-list-heading"
+        />
       </section>
 
       {openMenu && (
