@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabaseClient';
 import Button from '../../components/ui/Button';
 import TextField from '../../components/ui/TextField';
@@ -11,6 +11,13 @@ import './Auth.css';
 const COUNTRY_CODE = '+65';
 const CLINIC_PHONE = '+65 6123 4567';
 const EMPTY_OTP = ['', '', '', '', '', ''];
+const BLOCKED_MESSAGE =
+  'Your account has been blocked. Please contact the clinic.';
+
+function isBannedError(error) {
+  const msg = String(error?.message || '').toLowerCase();
+  return error?.code === 'user_banned' || msg.includes('banned');
+}
 
 function getPhoneError(digits, touched, apiError) {
   if (apiError) return apiError;
@@ -40,12 +47,15 @@ function getOtpFieldState(digits, touched, apiError, infoMessage) {
 
 export default function PatientLogin() {
   const navigate = useNavigate();
+  const location = useLocation();
   const verifyLockRef = useRef(false);
   const disableAutoSubmitRef = useRef(false);
 
   const [phoneInput, setPhoneInput] = useState('');
   const [phoneTouched, setPhoneTouched] = useState(false);
-  const [phoneApiError, setPhoneApiError] = useState('');
+  const [phoneApiError, setPhoneApiError] = useState(() =>
+    location.state?.blocked ? BLOCKED_MESSAGE : ''
+  );
 
   const [otpModalOpen, setotpModalOpen] = useState(false);
   const [fullPhone, setFullPhone] = useState('');
@@ -57,6 +67,12 @@ export default function PatientLogin() {
   const [sendingOtp, setSendingOtp] = useState(false);
   const [verifyingOtp, setVerifyingOtp] = useState(false);
   const [resendTimer, setResendTimer] = useState(0);
+
+  useEffect(() => {
+    if (location.state?.blocked) {
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location.pathname, location.state, navigate]);
 
   useEffect(() => {
     if (resendTimer <= 0) return;
@@ -98,7 +114,9 @@ export default function PatientLogin() {
     setSendingOtp(false);
 
     if (otpError) {
-      setPhoneApiError(otpError.message);
+      setPhoneApiError(
+        isBannedError(otpError) ? BLOCKED_MESSAGE : otpError.message
+      );
       return;
     }
 
@@ -118,22 +136,61 @@ export default function PatientLogin() {
 
     verifyLockRef.current = true;
     setVerifyingOtp(true);
-    const { error: verifyError } = await supabase.auth.verifyOtp({
-      phone: fullPhone,
-      token: codeToVerify,
-      type: 'sms',
-    });
-    verifyLockRef.current = false;
-    setVerifyingOtp(false);
 
-    if (verifyError) {
-      disableAutoSubmitRef.current = true;
-      setOtpApiError(verifyError.message);
-      return;
+    try {
+      const { data: verifyData, error: verifyError } =
+        await supabase.auth.verifyOtp({
+          phone: fullPhone,
+          token: codeToVerify,
+          type: 'sms',
+        });
+
+      if (verifyError) {
+        if (isBannedError(verifyError)) {
+          setotpModalOpen(false);
+          resetOtpState();
+          setPhoneApiError(BLOCKED_MESSAGE);
+          return;
+        }
+        disableAutoSubmitRef.current = true;
+        setOtpApiError(verifyError.message);
+        return;
+      }
+
+      const userId = verifyData?.user?.id;
+      if (!userId) {
+        disableAutoSubmitRef.current = true;
+        setOtpApiError('Could not verify your account. Please try again.');
+        return;
+      }
+
+      const { data: profile, error: profileError } = await supabase
+        .from('patient_profile')
+        .select('is_active')
+        .eq('id', userId)
+        .maybeSingle();
+
+      if (profileError) {
+        await supabase.auth.signOut();
+        disableAutoSubmitRef.current = true;
+        setOtpApiError('Could not check account status. Please try again.');
+        return;
+      }
+
+      if (profile && !profile.is_active) {
+        await supabase.auth.signOut();
+        setotpModalOpen(false);
+        resetOtpState();
+        setPhoneApiError(BLOCKED_MESSAGE);
+        return;
+      }
+
+      setotpModalOpen(false);
+      navigate('/patient/dashboard', { replace: true });
+    } finally {
+      verifyLockRef.current = false;
+      setVerifyingOtp(false);
     }
-
-    setotpModalOpen(false);
-    navigate('/patient/dashboard');
   };
 
   const handleOtpChange = (nextDigits) => {
@@ -164,6 +221,12 @@ export default function PatientLogin() {
     setVerifyingOtp(false);
 
     if (resendError) {
+      if (isBannedError(resendError)) {
+        setotpModalOpen(false);
+        resetOtpState();
+        setPhoneApiError(BLOCKED_MESSAGE);
+        return;
+      }
       setOtpApiError(resendError.message);
       return;
     }
